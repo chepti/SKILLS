@@ -160,7 +160,7 @@ footer a{text-decoration:none;font-weight:700;}
 <header class="bar">
   <div class="wrap">
     <h1 id="exTitle">מבדק</h1>
-    <span class="sub" id="hsub">מדע וטכנולוגיה, כיתה ח׳</span>
+    <span class="sub" id="hsub"></span>
     <button type="button" class="pill spacer" id="refbtn" style="display:none;font-size:14.5px;padding:2px 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span id="reflabel"></span></button>
     <span class="timer spacer" id="timer" title="הזמן שעבר מתחילת המבדק"></span>
   </div>
@@ -402,7 +402,7 @@ function renderExam(){
   var h='';
   
   EXAM.units.forEach(function(u,ui){
-    var inRead=false;
+    var inRead=false,own=''; /* own: איור בלי קטע קריאה שייך לשאלה שאחריו, ומוצג בתוכה אחרי הניסוח */
     var rOpen=function(){if(inRead)return '';inRead=true;return '<div class="reading" role="group" aria-label="קטע קריאה"><div class="rh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>קטע קריאה: התחלה</div><div class="rb">';};
     var rClose=function(){if(!inRead)return '';inRead=false;return '</div><div class="rf">סוף קטע הקריאה</div></div>';};
     h+='<section class="unit" id="u-'+u.n+'" data-unit="'+u.n+'"><div class="hero'+(u.image?'':' plain')+'">'+(u.image?'<img src="'+esc(u.image)+'" alt="">':'')+'<div class="cap"><b>יחידה '+u.n+': '+u.title+'</b><span>'+u.about+'</span></div></div><p class="read">קראו את קטעי המידע וענו על השאלות.</p>';
@@ -412,14 +412,14 @@ function renderExam(){
       for(var j=ii;j<u.items.length&&u.items[j].t!=='q';j++)if(u.items[j].t==='p'||u.items[j].t==='table')reads=true;
       if(it.t==='q'){h+=rClose();}else if(reads||inRead){h+=rOpen();}
       if(it.t==='p'){h+='<div class="passage"><p>'+it.html+'</p></div>';}
-      else if(it.t==='fig'){h+='<figure>'+(it.svg?it.svg:(it.url?'<img src="'+esc(it.url)+'" alt="'+esc(it.alt||'')+'" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px">':''))+'<figcaption>'+esc(it.cap||'')+'</figcaption></figure>';}
+      else if(it.t==='fig'){var fh='<figure>'+(it.svg?it.svg:(it.url?'<img src="'+esc(it.url)+'" alt="'+esc(it.alt||'')+'" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px">':''))+'<figcaption>'+esc(it.cap||'')+'</figcaption></figure>';if(inRead)h+=fh;else own+=fh;}
       else if(it.t==='graph'){h+='<figure>'+lineSVG(it)+'<figcaption>'+it.cap+'</figcaption></figure>'+(it.note?'<p class="note" style="text-align:center">'+it.note+'</p>':'');}
       else if(it.t==='table'){
         h+='<p style="margin:14px 0 0;font-weight:700">'+it.cap+'</p><table class="data"><tr>'+it.head.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr>'+
           it.rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i===0?' class="l"':'')+'>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</table>'+(it.note?'<p class="note">'+it.note+'</p>':'');
       }
       else if(it.t==='q'){
-        h+='<div class="q" id="'+it.id+'" data-q="'+it.id+'"><div class="qn" aria-label="שאלה '+it.n+'">'+it.n+'</div><div class="qb"><p class="qt">'+it.stem+'</p>';
+        h+='<div class="q" id="'+it.id+'" data-q="'+it.id+'"><div class="qn" aria-label="שאלה '+it.n+'">'+it.n+'</div><div class="qb"><p class="qt">'+it.stem+'</p>'+own;own='';
         it.blocks.forEach(function(b){
           if(b.k==='mc')h+=blockMC(b,it.id);else if(b.k==='open')h+=blockOpen(b);else if(b.k==='cells')h+=blockCells(b);
           else if(b.k==='cloze')h+=blockCloze(b);else if(b.k==='matrix')h+=blockMatrix(b);
@@ -427,7 +427,7 @@ function renderExam(){
         h+='</div></div>';
       }
     });
-    h+=rClose();
+    h+=rClose()+own;
     h+='<div class="cheer" id="cheer-'+u.n+'" role="status"></div>';
     h+='<div class="unitnav">'+(ui>0?'<button type="button" class="pill" data-nav="-1">ליחידה הקודמת</button>':'<span></span>')+
        '<button type="button" class="pill go" data-nav="1">'+(ui<EXAM.units.length-1?'ליחידה הבאה':'לשאלות המשוב ולהגשה')+'</button></div>';
