@@ -239,6 +239,7 @@ function getStartInfo() {
     testClass: testClass_(),
     groups: groups_().map(function (g) { return g.name; }),
     feedbackEmail: getSetting_('אימייל למשוב'),
+    cover: resolveImg_(getSetting_('תמונת פתיחה') || 'asset:start'), // רקע לדף הפתיחה, אם יש
     versions: versions_().map(function (v) { return { id: v.id, label: v.label, locked: !!v.code }; })
   };
 }
