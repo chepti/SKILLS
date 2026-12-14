@@ -98,6 +98,10 @@ table.t{border-collapse:collapse;width:100%;font-size:15px;} table.t th,table.t 
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;} @media(max-width:820px){.two{grid-template-columns:1fr;}}
 .mut{color:var(--ink-3);font-size:14px;}
 .empty-msg{padding:40px;text-align:center;color:var(--ink-3);}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;}
+footer{border-top:1px solid var(--line);padding:18px 0 30px;font-size:14.5px;color:var(--ink-3);}
+footer .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;}
+footer a{font-weight:700;color:var(--accent);text-decoration:none;}
 input.url{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:6px 12px;font:inherit;direction:ltr;text-align:left;}
 .ck{width:22px;height:22px;accent-color:var(--ok);}
 </style>
@@ -141,6 +145,7 @@ input.url{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:6
   <section class="view" id="v-class"><div id="dash"></div></section>
   <section class="view" id="v-pub"><div id="pubv"></div></section>
 </main>
+<footer><div class="wrap"><span>נבנה על ידי <a href="https://chepti.com" target="_blank" rel="noopener">חולמים תקשוב</a></span><a class="pill sm" id="fbLink" style="display:none" target="_blank" rel="noopener">שליחת משוב</a></div></footer>
 
 <script>
 (function(){
@@ -158,7 +163,8 @@ function load(){
   $('sst').textContent='טוען...';
   run('tGetAll',[KEY],function(d){
     if(!d||!d.ok){$('sst').textContent='שגיאה בטעינה';return;}
-    ALL=d;TESTCLS=d.testClass||'';$('pageTitle').textContent='בדיקה: '+(d.title||'מבדק');var ex=extraVers();$('inclLbl').style.display=ex.length?'':'none';$('inclTxt').textContent='כולל '+ex.map(function(v){return v.label;}).join(', ');applyFilter();$('sst').textContent='';
+    ALL=d;TESTCLS=d.testClass||'';$('pageTitle').textContent='בדיקה: '+(d.title||'מבדק')+(d.group?' · '+d.group+(d.teacher?' · '+d.teacher:''):'');
+    if(d.feedbackEmail){$('fbLink').href='mailto:'+d.feedbackEmail+'?subject='+encodeURIComponent('משוב (לוח מורה): '+(d.title||''));$('fbLink').style.display='';}var ex=extraVers();$('inclLbl').style.display=ex.length?'':'none';$('inclTxt').textContent='כולל '+ex.map(function(v){return v.label;}).join(', ');applyFilter();$('sst').textContent='';
     if((!selSid||!SUB[selSid])&&D.subs.length)selSid=D.subs[0].sid;
     renderAll();
   });
@@ -176,9 +182,9 @@ var ALL=null,clsFilter=null,TESTCLS='',showRem=false,inclC=true;
 function applyFilter(){
   var cnt={},totalVis=0;
   ALL.subs.forEach(function(s){if(s.removed&&!showRem)return;if(isExtra(s.ver)&&!inclC)return;cnt[s.cls]=(cnt[s.cls]||0)+1;totalVis++;});
-  if(clsFilter===null||(clsFilter!=='*'&&!cnt[clsFilter]))clsFilter=cnt['ח2']?'ח2':'*';
+  if(clsFilter===null||(clsFilter!=='*'&&!cnt[clsFilter]))clsFilter=(ALL.group&&cnt[ALL.group])?ALL.group:'*';
   var names=Object.keys(cnt).sort(function(a,b){if(a===TESTCLS)return 1;if(b===TESTCLS)return -1;return a<b?-1:1;});
-  var h='<option value="*">כל הכיתות ('+totalVis+')</option>'+names.map(function(c){return '<option value="'+esc(c)+'">'+esc(c===TESTCLS?c+' (ניסיון)':c)+' ('+cnt[c]+')</option>';}).join('');
+  var h='<option value="*">'+(ALL.group?'הכול (כולל ניסיון)':'כל הקבוצות')+' ('+totalVis+')</option>'+names.map(function(c){return '<option value="'+esc(c)+'">'+esc(c===TESTCLS?c+' (ניסיון)':c)+' ('+cnt[c]+')</option>';}).join('');
   $('clsSel').innerHTML=h;$('clsSel').value=clsFilter;
   var keep={};
   var subs=ALL.subs.filter(function(s){if(s.removed&&!showRem)return false;if(isExtra(s.ver)&&!inclC)return false;var ok=(clsFilter==='*'||s.cls===clsFilter);if(ok)keep[s.sid]=1;return ok;});
@@ -323,14 +329,14 @@ function refreshCard(wrap,o){
 function openQuestions(ver){
   var seen={},out=[];
   D.metas[ver].questions.forEach(function(q){
-    var fs=q.fields.filter(function(f){return D.metas[ver].fields[f].type==='manual';});
+    var fs=q.fields.filter(function(f){var t=D.metas[ver].fields[f].type;return t==='manual'||t==='short';});
     if(fs.length&&!seen[q.id]){seen[q.id]=1;out.push({id:q.id,n:q.n,fields:fs,stem:q.stem});}
   });
   return out;
 }
 function groupBySid(sid){
   var s=SUB[sid],qs=openQuestions(s.ver),out=[];
-  qs.forEach(function(q){out.push({sid:sid,q:q,fields:q.fields.map(function(f){return OPEN[sid+'|'+f];}).filter(Boolean)});});
+  qs.forEach(function(q){var fl=q.fields.map(function(f){return OPEN[sid+'|'+f];}).filter(Boolean);if(fl.length)out.push({sid:sid,q:q,fields:fl});});
   return out;
 }
 function cardEl(g,withName){
@@ -359,7 +365,8 @@ function renderList(){
   }else{
     var seen={};
     VERS().map(function(x){return x.id;}).forEach(function(v){openQuestions(v).forEach(function(q){if(!seen[q.id]){seen[q.id]=q;}});});
-    Object.keys(seen).sort(function(a,b){return seen[a].n-seen[b].n;}).forEach(function(id){
+    var has={};D.open.forEach(function(o){has[fmeta(o.sid,o.field).qid]=1;});
+    Object.keys(seen).filter(function(id){return has[id];}).sort(function(a,b){return seen[a].n-seen[b].n;}).forEach(function(id){
       var q=seen[id],tot=0,done=0;
       D.open.forEach(function(o){var m=fmeta(o.sid,o.field);if(m.qid===id){tot++;if(o.score!=null)done++;}});
       h+='<div class="li'+(id===selQ?' sel':'')+'" data-q="'+id+'"><span class="dot '+(done===0?'':(done===tot?'full':'part'))+'"></span><span class="nm">שאלה '+q.n+'</span><span class="tag">'+done+'/'+tot+'</span></div>';
@@ -436,18 +443,20 @@ function studentActions(s,C,head){
 function openEditor(s,C,head){
   var old=document.getElementById('editor');if(old){old.remove();return;}
   var p=document.createElement('div');p.className='card';p.id='editor';
-  p.innerHTML='<h3>עריכת פרטי תלמידה</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px"><label>שם (פרטי ואות או שתיים)<input class="url" id="edName" style="direction:rtl;text-align:right" value="'+esc(s.name)+'"></label><label>כיתה (אות וספרה, למשל ח2)<input class="url" id="edCls" style="direction:rtl;text-align:right" value="'+esc(s.cls)+'"></label></div><div class="chips" style="margin-top:10px"><button type="button" class="chip" id="edTest">העבר לכיתת הניסוי</button></div><div class="mut" id="edMsg" style="margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="pill go sm" id="edSave">שמירה</button><button type="button" class="pill sm" id="edCancel">ביטול</button></div>';
+  var groupList=(ALL.groups&&ALL.groups.length)?ALL.groups.concat(TESTCLS?[TESTCLS]:[]):null;
+  p.innerHTML='<h3>עריכת פרטי תלמידה</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px"><label>שם (פרטי ואות או שתיים)<input class="url" id="edName" style="direction:rtl;text-align:right" value="'+esc(s.name)+'"></label>'+(groupList?'<label>קבוצה<select class="url" id="edCls">'+groupList.map(function(g){return '<option value="'+esc(g)+'"'+(g===s.cls?' selected':'')+'>'+esc(g)+'</option>';}).join('')+'</select></label>':'<label>כיתה (אות וספרה, למשל ח2)<input class="url" id="edCls" style="direction:rtl;text-align:right" value="'+esc(s.cls)+'"></label>')+'</div><div class="chips" style="margin-top:10px"><button type="button" class="chip" id="edTest">העבר לכיתת הניסוי</button></div><div class="mut" id="edMsg" style="margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="pill go sm" id="edSave">שמירה</button><button type="button" class="pill sm" id="edCancel">ביטול</button></div>';
   head.parentNode.insertBefore(p,head.nextSibling);
   $('edTest').addEventListener('click',function(){$('edCls').value=TESTCLS;});
   $('edCancel').addEventListener('click',function(){p.remove();});
   $('edSave').addEventListener('click',function(){
     var nm=$('edName').value.replace(/[^א-תA-Za-z\s]/g,'').trim().replace(/\s+/g,' '),cl=$('edCls').value.trim();
-    var t=cl.replace(/[^א-ת0-9]/g,''),ok=/חולמים\s*תקשוב/.test(cl)||/^[א-ת][0-9]{1,2}$/.test(t)||/^[0-9]{1,2}[א-ת]$/.test(t);
+    var t=cl.replace(/[^א-ת0-9]/g,''),ok=!!groupList||/חולמים\s*תקשוב/.test(cl)||/^[א-ת][0-9]{1,2}$/.test(t)||/^[0-9]{1,2}[א-ת]$/.test(t);
     if(!nm){$('edMsg').textContent='נא למלא שם.';return;}
     if(!ok){$('edMsg').textContent='הכיתה צריכה להיות אות וספרה, למשל ח2.';return;}
     run('tUpdateStudent',[KEY,s.sid,{name:nm,cls:cl}],function(r){
       if(!r||!r.ok){$('edMsg').textContent=(r&&r.error)||'שגיאה';return;}
       var a=allSub(s.sid);a.name=r.name||a.name;a.cls=r.cls||a.cls;
+      if(ALL.group&&a.cls!==ALL.group&&a.cls!==TESTCLS){p.remove();selSid=null;load();return;}
       var moved=clsFilter!=='*'&&a.cls!==clsFilter;
       afterChange(moved?'הועברה לכיתה '+a.cls:'נשמר');
     });
@@ -515,7 +524,7 @@ function renderDash(){
   var scores=complete.map(function(s){return totalOf(s.sid);});
   var allMin=D.subs.map(function(s){return s.min;}).filter(function(x){return x!==''&&x!=null;});
   var h='<h2 class="sec" style="margin-top:4px">סיכום</h2><div class="kpis">'+
-   kpi(D.subs.length,'הגשות')+kpi(D.drafts,'טיוטות שלא הוגשו')+kpi(complete.length,'נבדקו במלואן')+
+   kpi(D.subs.length,'הגשות')+(D.drafts==null?'':kpi(D.drafts,'טיוטות שלא הוגשו'))+kpi(complete.length,'נבדקו במלואן')+
    kpi(r1(avg(scores)),'ממוצע (נבדקו במלואן)')+kpi(r1(median(scores)),'חציון')+kpi(r1(avg(allMin)),'משך ממוצע (דקות)')+'</div>';
   // היסטוגרמה
   h+='<h2 class="sec">התפלגות ציונים</h2><div class="panel">';
@@ -526,6 +535,12 @@ function renderDash(){
     h+='<div class="hist">'+bins.map(function(c,i){return '<div class="b"><small>'+(c||'')+'</small><div style="height:'+(mx?c/mx*100:0)+'%;background:'+(i<5?'var(--bad)':(i<7?'#e08a00':'var(--accent)'))+'"></div><span>'+(i*10)+(i===9?'-100':'-'+(i*10+9))+'</span></div>';}).join('')+'</div>';
   }
   h+='</div>';
+  // השוואת קבוצות (לרכזת)
+  if(!ALL.group&&ALL.groups&&ALL.groups.length){
+    h+='<h2 class="sec">לפי קבוצה</h2><div class="panel"><table class="t"><tr><th>קבוצה</th><th>מורה</th><th>הגשות</th><th>נבדקו במלואן</th><th>ממוצע</th></tr>'+ALL.groupTeachers.map(function(g){
+      var a=D.subs.filter(function(s){return s.cls===g.name;}),c=complete.filter(function(s){return s.cls===g.name;});
+      return '<tr><td>'+esc(g.name)+'</td><td>'+esc(g.teacher)+'</td><td>'+a.length+'</td><td>'+c.length+'</td><td>'+r1(avg(c.map(function(s){return totalOf(s.sid);})))+'</td></tr>';}).join('')+'</table></div>';
+  }
   // לפי שאלה
   var groups={};D.subs.forEach(function(s){var g=verObj(s.ver).group;if(!groups[g])groups[g]=[];if(groups[g].indexOf(s.ver)<0)groups[g].push(s.ver);});var gkeys=Object.keys(groups);
   function qBlock(grp,ver,title){

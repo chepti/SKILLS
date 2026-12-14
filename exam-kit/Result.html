@@ -31,6 +31,7 @@ input.txt{border:2px solid #9a9aa8;border-radius:10px;padding:8px 14px;font:inhe
 .lab{font-weight:700;color:var(--accent);font-size:15px;margin:8px 0 0;}
 .ans{white-space:pre-wrap;} .ok{color:var(--ok);font-weight:700;} .no{color:var(--bad);font-weight:700;}
 .fbt{margin-top:10px;padding:10px 14px;background:#fff;border:2px solid var(--orange);border-radius:10px;}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;}
 footer{margin:60px 0 30px;border-top:1px solid var(--line);padding-top:16px;font-size:14.5px;color:var(--ink-3);}
 footer a{text-decoration:none;font-weight:700;color:var(--accent);}
 .stars{display:inline-flex;gap:2px;direction:ltr;vertical-align:middle;}
@@ -47,7 +48,7 @@ footer a{text-decoration:none;font-weight:700;color:var(--accent);}
   </div>
   <div id="out"></div>
 </main>
-<footer><div class="wrap">נבנה על ידי <a href="https://chepti.com" target="_blank" rel="noopener">חולמים תקשוב</a></div></footer>
+<footer><div class="wrap">נבנה על ידי <a href="https://chepti.com" target="_blank" rel="noopener">חולמים תקשוב</a> <a class="pill" id="fbLink" style="display:none;margin-inline-start:14px" target="_blank" rel="noopener">שליחת משוב</a></div></footer>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i);};
@@ -75,6 +76,7 @@ function render(d){
     });
     h+='</div>';
   });
+  if(d.feedbackEmail){$('fbLink').href='mailto:'+d.feedbackEmail+'?subject='+encodeURIComponent('משוב: '+(d.title||'מבדק'));$('fbLink').style.display='';}
   $('out').innerHTML=h;$('form').style.display='none';window.scrollTo(0,0);
 }
 function go(){

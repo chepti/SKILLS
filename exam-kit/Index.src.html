@@ -29,6 +29,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font
 .pill[disabled]{opacity:.45;cursor:not-allowed;}
 svg.ic{width:1.05em;height:1.05em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.12em;flex:none;}
 a{color:var(--accent);}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;}
+.refbox{max-width:min(960px,100%) !important;max-height:92vh;overflow:auto;text-align:center;}
+.refbox img{width:100%;min-width:780px;height:auto;display:block;margin:0 0 12px;}
+.refbox .pill{position:sticky;bottom:0;right:0;}
+@media (max-width:560px){ .bar .sub{display:none;} .modal{padding:8px;} .modal .box.refbox{padding:12px;} }
 :focus-visible{outline:2px solid var(--orange);outline-offset:3px;}
 
 .screen{display:none;} .screen.on{display:block;}
@@ -156,6 +161,7 @@ footer a{text-decoration:none;font-weight:700;}
   <div class="wrap">
     <h1 id="exTitle">מבדק</h1>
     <span class="sub" id="hsub">מדע וטכנולוגיה, כיתה ח׳</span>
+    <button type="button" class="pill spacer" id="refbtn" style="display:none;font-size:14.5px;padding:2px 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span id="reflabel"></span></button>
     <span class="timer spacer" id="timer" title="הזמן שעבר מתחילת המבדק"></span>
   </div>
   <div class="wrap track" id="track" aria-label="ציר התקדמות"></div>
@@ -176,13 +182,14 @@ footer a{text-decoration:none;font-weight:700;}
       <li>קוראים לאט ובסבלנות, וכותבים את התשובות בשפה מדעית, במשפטים שלמים.</li>
       <li>בשאלות בחירה מסמנים X בריבוע שליד התשובה.</li>
       <li>בשאלות שמבקשות "היעזרו בקטע" או "היעזרו בטבלה", התשובה מבוססת על המידע שמופיע במבדק, וגם על מה שלמדנו.</li>
+      <li id="refli" style="display:none"></li>
       <li>את התשובות כותבים בעצמכם. אי אפשר להדביק טקסט בשדות הכתיבה.</li>
       <li>התשובות נשמרות אוטומטית. אם הדף נסגר, אפשר לחזור ולהמשיך.</li>
       <li>מותר להשתמש במחשבון.</li>
     </ul>
   </div>
   <div class="form" id="resumebox" style="display:none">
-    <p style="margin:0 0 10px">נמצא מבדק שהתחלת ולא הגשת.</p>
+    <p style="margin:0 0 10px">נמצא מבדק שהתחיל ולא הוגש.</p>
     <button type="button" class="pill go" id="resume">המשך המבדק</button>
     <button type="button" class="pill" id="fresh">התחלה מחדש</button>
   </div>
@@ -190,16 +197,21 @@ footer a{text-decoration:none;font-weight:700;}
     <label class="t" for="nm">שם פרטי ואות (או שתיים) משם המשפחה</label>
     <input class="txt" id="nm" type="text" autocomplete="off" maxlength="30" placeholder="למשל: דנה כ">
     <p class="hint">לא צריך לכתוב שם משפחה מלא. רק האות הראשונה, או שתי אותיות אם יש עוד בכיתה שם פרטי כמו שלך.</p>
+    <div id="grprow" style="display:none">
+      <label class="t">הקבוצה שלי</label>
+      <div class="vers" id="grps" role="group" aria-label="בחירת קבוצה"></div>
+      <p class="hint">חשוב לבחור נכון: כל מורה רואה רק את התשובות של הקבוצה שלה.</p>
+    </div>
     <div id="clrow">
       <label class="t" for="cl">כיתה (אות וספרה, בלי סימנים)</label>
       <input class="txt" id="cl" type="text" autocomplete="off" maxlength="4" placeholder="למשל: ח2">
     </div>
     <label style="display:flex;gap:10px;align-items:center;margin:10px 0 0;cursor:pointer"><input type="checkbox" id="isT" style="width:20px;height:20px;accent-color:var(--accent)"> אני מורה או מנחה ומנסה את המבדק</label>
-    <label class="t">הנוסח שלי</label>
-    <div class="vers" role="group" aria-label="בחירת נוסח">
-      <span class="hint" id="versLoading">טוען נוסחים...</span>
+    <div id="versrow"><label class="t">הנוסח שלי</label>
+    <div class="vers" id="vers" role="group" aria-label="בחירת נוסח">
+      <span class="hint" id="versLoading">טוענים...</span>
     </div>
-    <p class="hint">המורה תגיד לכן איזה נוסח לבחור, לפי מקום הישיבה. נוסח שמסומן בקוד מיועד רק למי שקיבלה קוד מהמורה.</p>
+    <p class="hint">בוחרים את הנוסח לפי הנחיית המורה. נוסח שמסומן בקוד מיועד רק למי שקיבלו קוד.</p></div>
     <div id="moedrow" style="display:none;margin-top:8px">
       <label class="t" for="moed">קוד גישה לנוסח</label>
       <input class="txt" id="moed" type="text" autocomplete="off" maxlength="12" inputmode="numeric" style="max-width:240px;direction:ltr;text-align:center;letter-spacing:3px">
@@ -211,8 +223,8 @@ footer a{text-decoration:none;font-weight:700;}
 
 <section class="screen" id="s-exam">
   <div id="exam"></div>
-  <div class="unit" id="u-4"><div class="hero plain" style="background:linear-gradient(135deg,#1b7a4b,#2fa36b);border-color:#1b7a4b"><div class="cap"><b>כמעט סיימת!</b><span>עוד כמה שאלות משוב והמבדק מוכן להגשה.</span></div></div>
-  <div class="cheer" id="cheer4"></div>
+  <div class="unit" id="u-fb"><div class="hero plain" style="background:linear-gradient(135deg,#1b7a4b,#2fa36b);border-color:#1b7a4b"><div class="cap"><b>כמעט סיימת!</b><span>עוד כמה שאלות משוב והמבדק מוכן להגשה.</span></div></div>
+  <div class="cheer" id="cheerfb"></div>
   <div class="fbk" id="fbk">
     <h3>כמה שאלות משוב</h3>
     <p class="hint" style="margin:0 0 10px">לא חובה, וזה לא משפיע על הציון.</p>
@@ -222,9 +234,9 @@ footer a{text-decoration:none;font-weight:700;}
       <button type="button" class="pill" data-l="הוגן">הוגן</button>
       <button type="button" class="pill" data-l="קשה">קשה</button>
     </div>
-    <div class="lab">בשיעורי מדעים אני אוהבת ש...</div>
+    <div class="lab">בשיעורי מדעים אוהבים אצלנו ש...</div>
     <textarea class="ans" data-fb="like" rows="2" aria-label="בשיעורי מדעים אני אוהבת ש"></textarea>
-    <div class="lab">בשיעורי מדעים אשמח ש...</div>
+    <div class="lab">בשיעורי מדעים נשמח ש...</div>
     <textarea class="ans" data-fb="wish" rows="2" aria-label="בשיעורי מדעים אשמח ש"></textarea>
     <div class="lab">פעילות או ניסוי שאהבתי במיוחד:</div>
     <textarea class="ans" data-fb="activity" rows="2" aria-label="פעילות או ניסוי שאהבתי במיוחד"></textarea>
@@ -233,7 +245,7 @@ footer a{text-decoration:none;font-weight:700;}
     <button type="button" class="pill go" id="submit">הגשת המבדק</button>
     <span class="msg" id="smsg" role="status"></span>
   </div>
-  <div class="unitnav"><button type="button" class="pill" data-nav="-1">חזרה ליחידה 3</button></div>
+  <div class="unitnav"><button type="button" class="pill" data-nav="-1">חזרה לשאלות</button></div>
   </div>
 </section>
 
@@ -241,10 +253,10 @@ footer a{text-decoration:none;font-weight:700;}
   <div class="done">
     <svg class="mascot" viewBox="0 0 120 120" role="img" aria-label="וי גדול" style="width:160px"><circle cx="60" cy="60" r="56" fill="#e4f4ea" stroke="#1b7a4b" stroke-width="4"/><path d="M36 62l16 16 32-34" fill="none" stroke="#1b7a4b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <h2>המבדק הוגש</h2>
-    <p>התשובות שלך נקלטו. תודה!</p>
-    <p style="margin-top:26px">הקוד האישי שלך לצפייה במשוב:</p>
+    <p>התשובות נקלטו. תודה!</p>
+    <p style="margin-top:26px">הקוד האישי לצפייה במשוב:</p>
     <p style="font-size:38px;font-weight:700;letter-spacing:6px;color:var(--accent);direction:ltr;margin:4px 0" id="mycode"></p>
-    <p class="hint">צלמי או רשמי את הקוד. אחרי שהמורה תבדוק ותפרסם, אפשר להיכנס עם הקוד ולקרוא משוב מפורט.</p>
+    <p class="hint">חשוב לצלם או לרשום את הקוד. אחרי שהמורה תבדוק ותפרסם, אפשר להיכנס עם הקוד ולקרוא משוב מפורט.</p>
     <p id="reslink" class="hint"></p>
   </div>
 </section>
@@ -256,6 +268,13 @@ footer a{text-decoration:none;font-weight:700;}
     <p id="mtext"></p>
     <button type="button" class="pill go" id="myes">כן, להגיש</button>
     <button type="button" class="pill" id="mno">חזרה למבדק</button>
+  </div>
+</div>
+
+<div class="modal" id="refmodal" role="dialog" aria-modal="true" aria-label="תמונת עזר">
+  <div class="box refbox">
+    <img id="refimg" alt="">
+    <button type="button" class="pill go" id="refclose">סגירה</button>
   </div>
 </div>
 
@@ -272,7 +291,7 @@ footer a{text-decoration:none;font-weight:700;}
 <script>
 (function(){
 'use strict';
-var LS_KEY='cell-exam-8-v1';
+var LS_KEY='tnufa-kit-exam-v2';
 var $=function(id){return document.getElementById(id);};
 var S=null;            // מצב המבדק
 var EXAM=null;
@@ -291,25 +310,25 @@ function shuffled(arr,seedStr){var a=arr.slice(),r=rng(seedStr);for(var i=a.leng
 /* ---------- ציורים ---------- */
 function lineSVG(g){
   var W=600,H=360,ml=70,mr=24,mt=28,mb=84,pw=W-ml-mr,ph=H-mt-mb;
-  var xmin=g.xs[0],xmax=g.xs[g.xs.length-1];
+  var xmin=g.xmin!=null?g.xmin:g.xs[0],xmax=g.xmax!=null?g.xmax:g.xs[g.xs.length-1];
   var X=function(v){return ml+(v-xmin)/(xmax-xmin)*pw;};
   var Y=function(v){return mt+ph-(v-g.ymin)/(g.ymax-g.ymin)*ph;};
   var ink='#1c1c28',grid='#e1e1ea';
   var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(g.cap)+'" font-family="Heebo,Arial,sans-serif">';
-  for(var v=g.ymin;v<=g.ymax+1e-9;v+=g.ystep){var y=Y(v);s+='<line x1="'+ml+'" y1="'+y+'" x2="'+(W-mr)+'" y2="'+y+'" stroke="'+grid+'"/><text x="'+(ml-10)+'" y="'+(y+5)+'" text-anchor="end" font-size="15" fill="'+ink+'">'+(Math.round(v*100)/100)+'</text>';}
+  for(var v=g.ymin;v<=g.ymax+1e-9;v+=g.ystep){var y=Y(v);s+='<line x1="'+ml+'" y1="'+y+'" x2="'+(W-mr)+'" y2="'+y+'" stroke="'+grid+'"/><text x="'+(ml-10)+'" y="'+(y+5)+'" text-anchor="end" direction="ltr" font-size="15" fill="'+ink+'">'+(Math.round(v*100)/100)+'</text>';}
   s+='<line x1="'+ml+'" y1="'+mt+'" x2="'+ml+'" y2="'+(mt+ph)+'" stroke="'+ink+'" stroke-width="2"/><line x1="'+ml+'" y1="'+(mt+ph)+'" x2="'+(W-mr)+'" y2="'+(mt+ph)+'" stroke="'+ink+'" stroke-width="2"/>';
   g.xs.forEach(function(x){s+='<line x1="'+X(x)+'" y1="'+(mt+ph)+'" x2="'+X(x)+'" y2="'+(mt+ph+6)+'" stroke="'+ink+'" stroke-width="2"/><text x="'+X(x)+'" y="'+(mt+ph+24)+'" text-anchor="middle" font-size="15" fill="'+ink+'">'+x+'</text>';});
   var cols=['#3d3a8c','#c2410c'];
   g.series.forEach(function(se,si){
     var pts=g.xs.map(function(x,i){return X(x)+','+Y(se.ys[i]);}).join(' ');
-    s+='<polyline points="'+pts+'" fill="none" stroke="'+cols[si]+'" stroke-width="3" stroke-linejoin="round"'+(se.style==='dash'?' stroke-dasharray="9 6"':'')+'/>';
+    if(se.style!=='points')s+='<polyline points="'+pts+'" fill="none" stroke="'+cols[si]+'" stroke-width="3" stroke-linejoin="round"'+(se.style==='dash'?' stroke-dasharray="9 6"':'')+'/>';
     g.xs.forEach(function(x,i){var cx=X(x),cy=Y(se.ys[i]);
       s+= si===0 ? '<circle cx="'+cx+'" cy="'+cy+'" r="5.5" fill="'+cols[si]+'"/>' : '<rect x="'+(cx-5.5)+'" y="'+(cy-5.5)+'" width="11" height="11" fill="'+cols[si]+'"/>';});
   });
   s+='<text x="'+(ml+pw/2)+'" y="'+(H-34)+'" text-anchor="middle" font-size="16" font-weight="700" fill="'+ink+'">'+g.xt+'</text>';
   s+='<text transform="translate(18 '+(mt+ph/2)+') rotate(-90)" text-anchor="middle" font-size="16" font-weight="700" fill="'+ink+'">'+g.yt+'</text>';
   var lx=ml+pw/2-130;
-  g.series.forEach(function(se,si){var yy=H-10;var x0=lx+si*170;
+  if(!(g.series.length===1&&g.series[0].style==='points'))g.series.forEach(function(se,si){var yy=H-10;var x0=lx+si*170;
     s+='<line x1="'+x0+'" y1="'+(yy-5)+'" x2="'+(x0+34)+'" y2="'+(yy-5)+'" stroke="'+cols[si]+'" stroke-width="3"'+(se.style==='dash'?' stroke-dasharray="7 4"':'')+'/>'+
        (si===0?'<circle cx="'+(x0+17)+'" cy="'+(yy-5)+'" r="5" fill="'+cols[si]+'"/>':'<rect x="'+(x0+12)+'" y="'+(yy-10)+'" width="10" height="10" fill="'+cols[si]+'"/>')+
        '<text x="'+(x0+42)+'" y="'+yy+'" font-size="15" fill="'+ink+'">'+se.name+'</text>';});
@@ -366,7 +385,7 @@ function blockCloze(b){
     if(p.s!==undefined){h+=p.s+' ';}
     else{
       var ord=shuffled(p.opts,S.sid+p.field);
-      h+='<select class="cl" data-f="'+p.field+'" aria-label="בחירת מילה"><option value="">בחרי...</option>'+ord.map(function(o){return '<option value="'+o.id+'">'+o.t+'</option>';}).join('')+'</select> ';
+      h+='<select class="cl" data-f="'+p.field+'" aria-label="בחירת מילה"><option value="">בחירה...</option>'+ord.map(function(o){return '<option value="'+o.id+'">'+o.t+'</option>';}).join('')+'</select> ';
     }
   });
   return h+'</div>';
@@ -387,8 +406,11 @@ function renderExam(){
     var rOpen=function(){if(inRead)return '';inRead=true;return '<div class="reading" role="group" aria-label="קטע קריאה"><div class="rh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>קטע קריאה: התחלה</div><div class="rb">';};
     var rClose=function(){if(!inRead)return '';inRead=false;return '</div><div class="rf">סוף קטע הקריאה</div></div>';};
     h+='<section class="unit" id="u-'+u.n+'" data-unit="'+u.n+'"><div class="hero'+(u.image?'':' plain')+'">'+(u.image?'<img src="'+esc(u.image)+'" alt="">':'')+'<div class="cap"><b>יחידה '+u.n+': '+u.title+'</b><span>'+u.about+'</span></div></div><p class="read">קראו את קטעי המידע וענו על השאלות.</p>';
-    u.items.forEach(function(it){
-      if(it.t==='q'){h+=rClose();}else{h+=rOpen();}
+    u.items.forEach(function(it,ii){
+      /* מסגרת קטע קריאה רק כשיש בה טקסט או טבלה. איור או גרף בודדים של שאלה מוצגים בלי מסגרת */
+      var reads=false;
+      for(var j=ii;j<u.items.length&&u.items[j].t!=='q';j++)if(u.items[j].t==='p'||u.items[j].t==='table')reads=true;
+      if(it.t==='q'){h+=rClose();}else if(reads||inRead){h+=rOpen();}
       if(it.t==='p'){h+='<div class="passage"><p>'+it.html+'</p></div>';}
       else if(it.t==='fig'){h+='<figure>'+(it.svg?it.svg:(it.url?'<img src="'+esc(it.url)+'" alt="'+esc(it.alt||'')+'" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px">':''))+'<figcaption>'+esc(it.cap||'')+'</figcaption></figure>';}
       else if(it.t==='graph'){h+='<figure>'+lineSVG(it)+'<figcaption>'+it.cap+'</figcaption></figure>'+(it.note?'<p class="note" style="text-align:center">'+it.note+'</p>':'');}
@@ -475,12 +497,8 @@ function missingQuestions(){
 }
 
 /* ---------- ציר התקדמות ולשוניות ---------- */
-var cur=1,CHEER={
-  1:'כל הכבוד! סיימת את היחידה הראשונה. עוד שתיים והגעת.',
-  2:'יפה מאוד! שתי יחידות מאחוריך. נשארה עוד אחת.',
-  3:'מעולה! סיימת את כל השאלות. נשארו רק שאלות המשוב וההגשה.'
-};
-var STN_LABEL={1:'יחידה 1',2:'יחידה 2',3:'יחידה 3',4:'סיום והגשה'};
+var cur=1;
+function cheerText(i){var left=EXAM.units.length-i;return left===0?'מעולה! סיימתם את היחידה האחרונה.':(left===1?'יפה מאוד! נשארה עוד יחידה אחת.':'כל הכבוד! נשארו עוד '+left+' יחידות.');}
 var ICO_CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
 var ICO_FLAG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg>';
 function unitStats(){
@@ -492,9 +510,10 @@ function unitStats(){
 }
 function buildTrack(){
   var h='<div class="stations">';
-  for(var i=1;i<=4;i++){
-    var lb=(i<4&&EXAM&&EXAM.units[i-1])?EXAM.units[i-1].title.replace(/[?]/g,'').split(' ').slice(0,2).join(' '):STN_LABEL[i];
-    h+='<button type="button" class="stn" data-stn="'+i+'" aria-label="'+(i<4?'יחידה '+i+': ':'')+lb+'"><span class="dotc">'+i+'</span><span class="lbl">'+lb+'</span></button>';}
+  var last=EXAM.units.length+1;
+  for(var i=1;i<=last;i++){
+    var lb=i<last?EXAM.units[i-1].title.replace(/[?,:]/g,'').split(' ').slice(0,2).join(' '):'סיום והגשה';
+    h+='<button type="button" class="stn" data-stn="'+i+'" aria-label="'+(i<last?'יחידה '+i+': ':'')+lb+'"><span class="dotc">'+i+'</span><span class="lbl">'+lb+'</span></button>';}
   h+='</div><div class="allbar" aria-hidden="true"><i id="allfill"></i></div><div class="allpct" id="allpct"></div>';
   $('track').innerHTML=h;
   Array.prototype.forEach.call($('track').querySelectorAll('.stn'),function(b){b.addEventListener('click',function(){showUnit(Number(b.getAttribute('data-stn')));});});
@@ -523,17 +542,17 @@ function doProgress(){
     b.className=cls;
   });
   $('allfill').style.width=(tot?Math.round(done/tot*100):0)+'%';
-  $('allpct').textContent='ענית על '+done+' מתוך '+tot+' שאלות';
+  $('allpct').textContent='נענו '+done+' מתוך '+tot+' שאלות';
   st.forEach(function(u){
     var c=$('cheer-'+u.n);if(!c)return;
-    var on=u.total&&u.done===u.total;c.classList.toggle('on',!!on);if(on)c.textContent=CHEER[u.n];
+    var on=u.total&&u.done===u.total;c.classList.toggle('on',!!on);if(on)c.textContent=cheerText(u.n);
   });
-  var c4=$('cheer4');if(c4){if(allDone){c4.classList.add('on');c4.textContent='ענית על כל השאלות. אפשר להגיש.';}else c4.classList.remove('on');}
+  var c4=$('cheerfb');if(c4){if(allDone){c4.classList.add('on');c4.textContent='יש תשובה לכל השאלות. אפשר להגיש.';}else c4.classList.remove('on');}
 }
 function showUnit(n){
   var max=EXAM.units.length+1;n=Math.max(1,Math.min(max,n));cur=n;
   if(S){S.cur=n;lsSet();}
-  for(var i=1;i<=max;i++){var el=$('u-'+i);if(el)el.classList.toggle('on',i===n);}
+  for(var i=1;i<=max;i++){var el=$(i<max?'u-'+i:'u-fb');if(el)el.classList.toggle('on',i===n);}
   doProgress();window.scrollTo(0,0);
 }
 document.addEventListener('click',function(e){
@@ -548,6 +567,14 @@ function payload(){
 function run(fn,arg,ok,fail){
   if(!(window.google&&google.script&&google.script.run)){fail&&fail(new Error('אין חיבור לשרת'));return;}
   google.script.run.withSuccessHandler(ok).withFailureHandler(fail||function(){})[fn](arg);
+}
+/* כשקבוצה שלמה לוחצת יחד השרת עשוי לדחות בקשה: מנסים שוב אחרי המתנה אקראית */
+function runRetry(fn,arg,ok,fail,left){
+  if(left===undefined)left=3;
+  run(fn,arg,ok,function(e){
+    if(left>0)setTimeout(function(){runRetry(fn,arg,ok,fail,left-1);},1500+Math.random()*4000);
+    else if(fail)fail(e);
+  });
 }
 function autosave(){
   if(!S||submitted||!dirty)return;
@@ -566,27 +593,27 @@ function startTimer(){
 }
 function begin(){
   $('hsub').textContent=(START.subtitle?START.subtitle+' · ':'')+verLabel(S.version);
-  renderExam();buildTrack();$('track').classList.add('on');show('s-exam');startTimer();
+  renderExam();buildTrack();setupRef();$('track').classList.add('on');show('s-exam');startTimer();
   showUnit(S.cur||1);
-  clearInterval(saveH);saveH=setInterval(autosave,45000);
+  clearInterval(saveH);saveH=setInterval(autosave,150000+Math.floor(Math.random()*60000));
   dirty=true;lsSet();autosave();
 }
 function loadExam(then){
   $('err').textContent='';
   $('go').disabled=true;$('go').textContent='טוען...';
-  run('getExam',{version:S.version,code:S.code||''},function(ex){
+  runRetry('getExam',{version:S.version,code:S.code||''},function(ex){
     $('go').disabled=false;$('go').textContent='התחלת המבדק';
     if(!ex||ex.error){$('err').textContent=(ex&&ex.error)||'הטעינה נכשלה.';return;}
     EXAM=ex;then();
   },function(e){
-    $('go').disabled=false;$('go').textContent='התחלת המבדק';$('err').textContent='הטעינה נכשלה. בדקי חיבור לאינטרנט ונסי שוב.';
+    $('go').disabled=false;$('go').textContent='התחלת המבדק';$('err').textContent='הטעינה נכשלה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.';
   });
 }
-var chosen=null,START={versions:[],title:'מבדק',subtitle:'',minutes:'',testClass:''};
+var chosen=null,chosenGroup=null,START={versions:[],groups:[],title:'מבדק',subtitle:'',minutes:'',testClass:''};
 function verLabel(id){var v=START.versions.filter(function(x){return x.id===id;})[0];return v?v.label:id;}
 function verLocked(id){var v=START.versions.filter(function(x){return x.id===id;})[0];return !!(v&&v.locked);}
 function renderVersions(){
-  var box=document.querySelector('.vers');box.innerHTML='';
+  var box=$('vers');box.innerHTML='';
   START.versions.forEach(function(v){
     var b=document.createElement('button');b.type='button';b.className='pill';b.textContent=v.label;b.setAttribute('data-v',v.id);
     b.addEventListener('click',function(){
@@ -595,7 +622,32 @@ function renderVersions(){
     });
     box.appendChild(b);
   });
+  if(START.versions.length===1){chosen=START.versions[0].id;$('versrow').style.display='none';$('moedrow').style.display=START.versions[0].locked?'block':'none';}
 }
+function renderGroups(){
+  if(!START.groups||!START.groups.length)return;
+  $('grprow').style.display='block';$('clrow').style.display='none';
+  var box=$('grps');box.innerHTML='';
+  START.groups.forEach(function(name){
+    var b=document.createElement('button');b.type='button';b.className='pill';b.textContent=name;b.setAttribute('aria-pressed','false');
+    b.addEventListener('click',function(){
+      chosenGroup=name;
+      Array.prototype.forEach.call(box.querySelectorAll('.pill'),function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});
+    });
+    box.appendChild(b);
+  });
+}
+/* תמונת עזר (למשל טבלה מחזורית): מגיעה עם המבדק ונפתחת בחלונית */
+function setupRef(){
+  var btn=$('refbtn');if(!EXAM.ref){btn.style.display='none';return;}
+  btn.style.display='';$('reflabel').textContent=EXAM.ref.label;$('refimg').src=EXAM.ref.url;$('refimg').alt=EXAM.ref.label;
+  $('timer').classList.remove('spacer');
+}
+function closeRef(){$('refmodal').classList.remove('on');}
+$('refbtn').addEventListener('click',function(){$('refmodal').classList.add('on');});
+$('refclose').addEventListener('click',closeRef);
+$('refmodal').addEventListener('click',function(e){if(e.target===this)closeRef();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closeRef();$('modal').classList.remove('on');}});
 function applyStart(){
   if(START.feedbackEmail){var fa=$('fbLink');if(fa){fa.href='mailto:'+START.feedbackEmail+'?subject='+encodeURIComponent('משוב: '+START.title);fa.style.display='';}}
   document.title=START.title;$('exTitle').textContent=START.title;$('introTitle').textContent=START.title;
@@ -603,15 +655,23 @@ function applyStart(){
   if(START.subtitle)$('hsub').textContent=START.subtitle;
   if(!START.testClass){$('isT').parentNode.style.display='none';}
   renderVersions();
+  renderGroups();
 }
-run('getStartInfo',null,function(info){if(info)START=info;applyStart();},function(){$('err').textContent='טעינת ההגדרות נכשלה. רענני את הדף.';});
+run('getStartInfo',null,function(info){if(info)START=info;applyStart();},function(){$('err').textContent='טעינת ההגדרות נכשלה. אפשר לרענן את הדף.';});
 ['nm','cl'].forEach(function(id){guard($(id),'start_'+id);});
-$('isT').addEventListener('change',function(){$('clrow').style.display=this.checked?'none':'block';});
+$('isT').addEventListener('change',function(){
+  var g=START.groups&&START.groups.length;
+  $(g?'grprow':'clrow').style.display=this.checked?'none':'block';
+});
 $('go').addEventListener('click',function(){
   var nm=$('nm').value.replace(/[^א-תA-Za-z\s]/g,'').trim().replace(/\s+/g,' '),cl;
   var parts=nm.split(' ');
   if(parts.length!==2||parts[0].length<2||parts[1].length>2){$('err').textContent='נא לכתוב שם פרטי, רווח, ואות אחת או שתיים משם המשפחה. למשל: דנה כ';return;}
   if($('isT').checked){cl=START.testClass;}
+  else if(START.groups&&START.groups.length){
+    if(!chosenGroup){$('err').textContent='נא לבחור קבוצה.';return;}
+    cl=chosenGroup;
+  }
   else{
     var t=$('cl').value.replace(/[^א-ת0-9]/g,''),m=t.match(/^([א-ת])([0-9]{1,2})$/)||t.match(/^([0-9]{1,2})([א-ת])$/);
     if(!m){$('err').textContent='הכיתה נכתבת כאות וספרה, בלי סימנים. למשל: ח2';return;}
@@ -649,14 +709,14 @@ function modal(text,yes){
   $('mno').onclick=function(){$('modal').classList.remove('on');};
 }
 function doSubmit(){
-  $('submit').disabled=true;$('smsg').textContent='שולחת את התשובות...';
-  run('submitExam',payload(),function(r){
+  $('submit').disabled=true;$('smsg').textContent='שולחים את התשובות...';
+  runRetry('submitExam',payload(),function(r){
     if(r&&r.ok){submitted=true;clearInterval(timerH);clearInterval(saveH);lsClear();
       $('mycode').textContent=r.code||'';$('track').classList.remove('on');
       if(r.resultUrl){$('reslink').innerHTML='כתובת הצפייה במשוב: <a href="'+esc(r.resultUrl)+'" target="_blank" rel="noopener">'+esc(r.resultUrl)+'</a>';}
       show('s-done');}
-    else{$('submit').disabled=false;$('smsg').textContent='ההגשה לא נקלטה'+(r&&r.error?': '+r.error:'')+'. נסי שוב.';}
-  },function(){$('submit').disabled=false;$('smsg').textContent='ההגשה לא נקלטה. בדקי חיבור לאינטרנט ולחצי שוב. התשובות שלך שמורות.';});
+    else{$('submit').disabled=false;$('smsg').textContent='ההגשה לא נקלטה'+(r&&r.error?': '+r.error:'')+'. אפשר לנסות שוב.';}
+  },function(){$('submit').disabled=false;$('smsg').textContent='ההגשה לא נקלטה. כדאי לבדוק את החיבור לאינטרנט וללחוץ שוב. התשובות שמורות.';});
 }
 $('submit').addEventListener('click',function(){
   var m=missingQuestions();

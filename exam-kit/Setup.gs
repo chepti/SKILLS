@@ -57,6 +57,46 @@ function touchUrl_() {
   } catch (e) { /* לא קריטי */ }
 }
 
+// ---------------------------------------------------------------- קבוצות ומורות
+
+var GROUPS_MARK = 'קבוצת לימוד';
+var GROUPS_MEMO_ = null;
+
+/** טבלת הקבוצות בלשונית "הגדרות": שם הקבוצה | שם המורה | מפתח. ריקה = כיתה נכתבת חופשי. */
+function groups_() {
+  if (GROUPS_MEMO_) return GROUPS_MEMO_;
+  var sh = ss_().getSheetByName(SETTINGS_SHEET), out = [], on = false;
+  var vals = sh ? sh.getDataRange().getValues() : [];
+  for (var i = 0; i < vals.length; i++) {
+    var a = String(vals[i][0]).trim();
+    if (!on) { if (a === GROUPS_MARK) on = true; continue; }
+    if (!a) break;
+    out.push({ name: a, teacher: String(vals[i][1] == null ? '' : vals[i][1]).trim(), key: String(vals[i][2] == null ? '' : vals[i][2]).trim() });
+  }
+  return (GROUPS_MEMO_ = out);
+}
+
+/** מוסיף את טבלת הקבוצות (אם אין) ומשלים מפתח לכל קבוצה שחסר לה. */
+function ensureGroups_(ss, names) {
+  var sh = ss.getSheetByName(SETTINGS_SHEET);
+  var vals = sh.getDataRange().getValues(), at = -1;
+  for (var i = 0; i < vals.length; i++) if (String(vals[i][0]).trim() === GROUPS_MARK) { at = i; break; }
+  if (at < 0) {
+    if (!names || !names.length) return;
+    var start = sh.getLastRow() + 2;
+    sh.getRange(start, 1, 1, 3).setValues([[GROUPS_MARK, 'שם המורה', 'מפתח מורה (נוצר אוטומטית)']]).setFontWeight('bold');
+    sh.getRange(start + 1, 1, names.length, 3).setValues(names.map(function (n) { return [n, '', '']; }));
+    at = start - 1; vals = sh.getDataRange().getValues();
+  }
+  for (var j = at + 1; j < vals.length && String(vals[j][0]).trim(); j++) {
+    if (!String(vals[j][2] == null ? '' : vals[j][2]).trim()) sh.getRange(j + 1, 3).setValue(Utilities.getUuid().replace(/-/g, '').slice(0, 14));
+  }
+  GROUPS_MEMO_ = null;
+}
+
+/** ברירות מחדל של מבחן מסוים (קובץ Project.gs, אם קיים). */
+function defaults_() { return typeof KIT_DEFAULTS !== 'undefined' ? KIT_DEFAULTS : {}; }
+
 // ---------------------------------------------------------------- תפריט והתקנה
 
 function onOpen() {
@@ -90,6 +130,7 @@ function setupAll() {
   var st = ss.getSheetByName(SETTINGS_SHEET);
   if (!st) {
     st = ss.insertSheet(SETTINGS_SHEET);
+    var D = defaults_();
     var rows = [
       ['הגדרה', 'ערך', 'הסבר'],
       ['שם המבדק', 'מבדק התא', 'מופיע בכותרת הדף של התלמידות'],
@@ -104,10 +145,12 @@ function setupAll() {
       ['כתובת האתר', '', 'מתעדכנת אוטומטית אחרי הפריסה'],
       ['אימייל למשוב', '', 'אופציונלי: אם מוזן, מוצג בתחתית דף התלמידות כפתור "שליחת משוב" לכתובת הזו']
     ];
+    rows.forEach(function (r) { if (D.settings && D.settings[r[0]] !== undefined) r[1] = D.settings[r[0]]; });
     st.getRange(1, 1, rows.length, 3).setValues(rows);
     var vrow = rows.length + 2;
     st.getRange(vrow, 1, 1, 4).setValues([[VERSIONS_MARK, 'שם מוצג', 'קבוצה', 'קוד גישה (ריק = פתוח)']]);
-    st.getRange(vrow + 1, 1, 3, 4).setValues([['A', 'נוסח א', '1', ''], ['B', 'נוסח ב', '1', ''], ['C', 'מועד ב', '2', String(Math.floor(100000 + Math.random() * 900000))]]);
+    var vs = D.versions || [['A', 'נוסח א', '1', ''], ['B', 'נוסח ב', '1', ''], ['C', 'מועד ב', '2', String(Math.floor(100000 + Math.random() * 900000))]];
+    st.getRange(vrow + 1, 1, vs.length, 4).setValues(vs);
     st.getRange(vrow + 5, 1).setValue('קבוצה: נוסחים באותה קבוצה נחשבים בעלי אותן שאלות בסיכומי הכיתה. נוסח עם שאלות שונות נכנס לקבוצה אחרת.');
     st.setRightToLeft(true);
     st.getRange(1, 1, 1, 3).setFontWeight('bold'); st.getRange(vrow, 1, 1, 4).setFontWeight('bold');
@@ -142,6 +185,9 @@ function setupAll() {
   // הגדרות שנוספו אחרי שהגיליון כבר הותקן: מוסיפים בסוף, בלי לשנות דבר קיים
   ensureSetting_('אימייל למשוב', '', 'אופציונלי: אם מוזן, מוצג בתחתית דף התלמידות כפתור "שליחת משוב" לכתובת הזו');
   ensureSetting_('דגם גיבוי', 'gemini-2.5-flash', 'אם הדגם הראשי עמוס או לא זמין, המערכת תנסה את הדגם הזה (אפשר לרוקן כדי לבטל)');
+  var D2 = defaults_();
+  Object.keys(D2.extra || {}).forEach(function (k) { ensureSetting_(k, D2.extra[k], ''); });
+  ensureGroups_(ss, D2.groups || []);
   var s0 = ss.getSheetByName('Sheet1') || ss.getSheetByName('גיליון1');
   if (s0 && ss.getSheets().length > 1 && s0.getLastRow() === 0) ss.deleteSheet(s0);
   refreshStart();
@@ -192,8 +238,10 @@ function refreshStart() {
   var ss = ss_(), sh = ss.getSheetByName('התחלה');
   if (!sh) sh = ss.insertSheet('התחלה', 0);
   sh.clear();
-  var url = webUrl_() || getSetting_('כתובת האתר');
+  // הכתובת השמורה קודמת: מתוך הגיליון getUrl עלול להחזיר כתובת פיתוח (/dev) שלא נפתחת לאחרים
+  var url = getSetting_('כתובת האתר') || webUrl_();
   var key = props_().getProperty('ADMIN_KEY') || '(עוד לא הותקן)';
+  GROUPS_MEMO_ = null;
   var L = [
     ['ערכה: מבדק מקוון בסגנון תנופה'],
     [''],
@@ -219,6 +267,13 @@ function refreshStart() {
   [1, 3, 9, 15].forEach(function (r) { sh.getRange(r, 1).setFontWeight('bold'); });
   sh.getRange(1, 1).setFontSize(16);
   [4, 5, 6, 7, 16].forEach(function (r) { sh.getRange(r, 1, 1, 2).mergeAcross(); });
+  var gs = groups_();
+  if (gs.length) {
+    var at = vals.length + 2;
+    sh.getRange(at, 1, 1, 2).setValues([['לוח אישי לכל מורה (רואים רק את הקבוצה שלה)', 'לשלוח לכל מורה את השורה שלה בלבד']]).setFontWeight('bold');
+    sh.getRange(at + 1, 1, gs.length, 2).setValues(gs.map(function (g) { return [g.name + (g.teacher ? ' · ' + g.teacher : ''), url ? url + '?page=teacher&key=' + g.key : '(אחרי הפריסה)']; }));
+    sh.getRange(at + 1, 1, gs.length, 2).setWrap(true);
+  }
 }
 
 function validateContentMenu() {
@@ -372,7 +427,8 @@ function geminiBatch_(opts) {
   all.forEach(function (r, i) {
     var sid = r[0], f = r[O.field - 1], ver = r[O.ver - 1];
     var gk = ver + '|' + f;
-    if (r[O.score - 1] !== '' && r[O.score - 1] != null && String(r[O.ans - 1]).trim()) { (graded[gk] = graded[gk] || []).push({ answer: String(r[O.ans - 1]).slice(0, 600), score: Number(r[O.score - 1]) }); }
+    // כיול לפי הניקוד של אותה קבוצה בלבד: כל מורה והסגנון שלה
+    if (r[O.score - 1] !== '' && r[O.score - 1] != null && String(r[O.ans - 1]).trim() && (!cls || (info[sid] && info[sid].cls === cls))) { (graded[gk] = graded[gk] || []).push({ answer: String(r[O.ans - 1]).slice(0, 600), score: Number(r[O.score - 1]) }); }
     var has = r[O.sug - 1] !== '' && r[O.sug - 1] != null, done = r[O.score - 1] !== '' && r[O.score - 1] != null;
     if (has || done || !info[sid] || info[sid].gone) return;
     if (cls && info[sid].cls !== cls) return;
@@ -407,8 +463,10 @@ function geminiBatch_(opts) {
 
 /** לשימוש לוח המורה: כל קריאה מעבדת עד 12 תשובות. */
 function tGemini(key, opts) {
-  needAdmin_(key);
-  try { return Object.assign({ ok: true }, geminiBatch_(opts || {})); }
+  var scope = needTeacher_(key);
+  opts = opts || {};
+  if (!scope.admin && opts.cls !== testClass_()) opts.cls = scope.group;
+  try { return Object.assign({ ok: true }, geminiBatch_(opts)); }
   catch (e) { return { ok: false, error: String(e.message || e) }; }
 }
 

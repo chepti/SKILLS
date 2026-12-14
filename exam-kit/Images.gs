@@ -8,6 +8,8 @@
 function resolveImg_(s) {
   s = String(s == null ? '' : s).trim();
   if (!s) return '';
+  var a = s.match(/^asset:(\w+)$/); // תמונה שנארזה עם הקוד (Assets.gs)
+  if (a) return (typeof BUILTIN_IMG !== 'undefined' && BUILTIN_IMG[a[1]]) || '';
   var m = s.match(/^drive:([\w-]+)$/);
   if (!m) return /^https:\/\//i.test(s) ? s : '';
   try {
@@ -26,6 +28,7 @@ function imageFolder_() {
 
 /** רשימת המקומות שאפשר להעלות אליהם תמונה: באנר של יחידה ואיורים. */
 function imageTargets() {
+  SpreadsheetApp.getUi(); // רק מתוך הגיליון: זורק שגיאה כשקוראים מדף האינטרנט
   var sh = ss_().getSheetByName(CONTENT_SHEET);
   if (!sh) return [];
   var vals = sh.getDataRange().getValues(), head = vals[0].map(function (h) { return s_(h); });
@@ -48,6 +51,7 @@ function imageTargets() {
 
 /** נקרא מהחלון. dataUrl: תמונה שכבר הוקטנה בדפדפן. */
 function saveImage(row, dataUrl) {
+  SpreadsheetApp.getUi(); // רק מתוך הגיליון: זורק שגיאה כשקוראים מדף האינטרנט
   var m = String(dataUrl || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
   if (!m) throw new Error('הקובץ אינו תמונה נתמכת (jpg, png, webp).');
   var sh = ss_().getSheetByName(CONTENT_SHEET);

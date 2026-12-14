@@ -98,8 +98,9 @@ function parseContent_(values, ver) {
         if (k === 'xt') g.xt = v; else if (k === 'yt') g.yt = v;
         else if (k === 'ymin') g.ymin = Number(v); else if (k === 'ymax') g.ymax = Number(v); else if (k === 'ystep') g.ystep = Number(v);
         else if (k === 'x') g.xs = v.split(',').map(Number);
-        else if (k.indexOf('קו:') === 0 || k.indexOf('מקווקו:') === 0) {
-          g.series.push({ name: k.slice(k.indexOf(':') + 1), ys: v.split(',').map(Number), style: k.indexOf('מקווקו') === 0 ? 'dash' : 'solid' });
+        else if (k === 'xmin') g.xmin = Number(v); else if (k === 'xmax') g.xmax = Number(v);
+        else if (k.indexOf('קו:') === 0 || k.indexOf('מקווקו:') === 0 || k.indexOf('נקודות:') === 0) {
+          g.series.push({ name: k.slice(k.indexOf(':') + 1), ys: v.split(',').map(Number), style: k.indexOf('מקווקו') === 0 ? 'dash' : (k.indexOf('נקודות') === 0 ? 'points' : 'solid') });
         }
       });
       if (!g.xs.length || !g.series.length) { issues.push(where + 'גרף צריך x= וקו אחד לפחות (קו:שם=ערכים)'); return; }
@@ -123,6 +124,7 @@ function parseContent_(values, ver) {
     var rubric = s_(cell(r, 'תבחינים')), model = s_(cell(r, 'תשובה לדוגמה')), explain = s_(cell(r, 'הסבר'));
     function fid(suffix) { return q.id + suffix; }
     function hasField(id) { return !!key[id]; }
+    function uniq(id) { while (hasField(id)) id += 'x'; return id; } // כמה בלוקים באותה שאלה לא ידרסו זה את זה
 
     if (qk === 'בחירה') {
       var opts = splitPipes_(rest), ids = ['a', 'b', 'c', 'd', 'e', 'f'], corr = -1, list = [];
@@ -134,7 +136,7 @@ function parseContent_(values, ver) {
       key[f] = { type: 'mc', answer: corr >= 0 ? ids[corr] : 'a', explain: explain, max: pts };
       q.blocks.push({ k: 'mc', field: f, opts: list });
       var lens = list.map(function (o) { return o.t.length; });
-      if (corr >= 0 && lens[corr] === Math.max.apply(null, lens) && lens.filter(function (x) { return x === lens[corr]; }).length === 1 && lens.length > 2 && lens[corr] > 12)
+      if (corr >= 0 && lens[corr] === Math.max.apply(null, lens) && lens.filter(function (x) { return x === lens[corr]; }).length === 1 && lens.length > 2 && (list[corr].t.match(/[א-ת]/g) || []).length > 12)
         issues.push(where + 'התשובה הנכונה היא הארוכה ביותר: כדאי לקצר אותה או להאריך מסיח');
       return;
     }
@@ -154,7 +156,7 @@ function parseContent_(values, ver) {
       ls.forEach(function (ln) { var p = kv_(ln); if (p[0] === 'כותרות') headN = p[1].split('|').map(function (x) { return x.trim(); }); else rowsN.push(p); });
       var perN = rowsN.length ? pts / rowsN.length : 0, blockRows = [];
       rowsN.forEach(function (p, i) {
-        var f3 = fid(letter_(i)); key[f3] = { type: 'num', answer: Number(p[1]), explain: explain, max: perN };
+        var f3 = uniq(fid(letter_(i))); key[f3] = { type: 'num', answer: Number(p[1]), explain: explain, max: perN };
         if (isNaN(key[f3].answer)) issues.push(where + 'בטבלת מספרים התשובה חייבת להיות מספר: "' + p[1] + '"');
         blockRows.push({ label: p[0], cells: [{ field: f3, kind: 'num' }] });
       });
@@ -167,12 +169,27 @@ function parseContent_(values, ver) {
       var perS = rowsS.length ? pts / (rowsS.length * 2) : 0, rowsOut = [];
       rowsS.forEach(function (p, i) {
         var parts = p[1].split('|'), names = parts[0].split('/').map(function (x) { return x.trim(); }).filter(Boolean), fn = (parts[1] || '').trim();
-        var fn1 = fid('n' + (i + 1)), ff1 = fid('f' + (i + 1));
+        var fn1 = uniq(fid('n' + (i + 1))), ff1 = uniq(fid('f' + (i + 1)));
         key[fn1] = { type: 'text', accept: names, show: names[0] || '', explain: explain, max: perS };
         key[ff1] = { type: 'manual', rubric: fn, model: fn, max: perS };
         rowsOut.push({ label: p[0], cells: [{ field: fn1 }, { field: ff1 }] });
       });
       q.blocks.push({ k: 'cells', head: headS.length ? headS : ['מספר', 'שם', 'תפקיד'], rows: rowsOut });
+      return;
+    }
+    if (qk === 'תשובה קצרה') {
+      // תווית=תשובה/תשובה חלופית. כמה פריטים בתשובה אחת (למשל שני תוצרים) מופרדים ב-+
+      var ls4 = splitLines_(rest), headQ = [], rowsQ = [];
+      ls4.forEach(function (ln) { var p = kv_(ln); if (p[0] === 'כותרות') headQ = p[1].split('|').map(function (x) { return x.trim(); }); else rowsQ.push(p); });
+      var perQ = rowsQ.length ? pts / rowsQ.length : 0, outQ = [];
+      rowsQ.forEach(function (p) {
+        var f6 = uniq(fid('s' + (q.blocks.length + 1) + letter_(outQ.length)));
+        var answers = p[1].split('/').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!answers.length) issues.push(where + 'בתשובה קצרה חסרה תשובה נכונה אחרי הסימן =');
+        key[f6] = { type: 'short', answers: answers, explain: explain, max: perQ, rubric: 'התשובה המצופה: ' + answers.join(' או ') + (explain ? '. ' + explain : ''), model: answers[0] || '' };
+        outQ.push({ label: p[0], cells: [{ field: f6, kind: 'short' }] });
+      });
+      q.blocks.push({ k: 'cells', head: headQ.length ? headQ : ['', 'התשובה'], rows: outQ });
       return;
     }
     if (qk === 'השלמה') {
@@ -184,7 +201,7 @@ function parseContent_(values, ver) {
         var ops = mm[1].split('|').map(function (x) { return x.trim(); }), idsC = ['a', 'b', 'c', 'd', 'e'], correct = -1, lc = [];
         ops.forEach(function (o, i) { var sx = star_(o); if (sx.star) correct = correct < 0 ? i : -2; lc.push({ id: idsC[i], t: sx.t }); });
         if (correct < 0) issues.push(where + 'בהשלמה חסרה תשובה נכונה אחת בכל סוגריים (כוכבית *)');
-        var f4 = fid(letter_(bi++));
+        var f4 = uniq(fid(letter_(bi++)));
         key[f4] = { type: 'select', answer: correct >= 0 ? idsC[correct] : 'a', explain: explain, max: perC };
         parts2.push({ field: f4, opts: lc });
         last = mm.index + mm[0].length;
@@ -201,7 +218,7 @@ function parseContent_(values, ver) {
       rowsM.forEach(function (p, i) {
         var ci = -1; cols.forEach(function (c, j) { if (c.t === p[1]) ci = j; });
         if (ci < 0) issues.push(where + 'במטריצה העמודה "' + p[1] + '" אינה ברשימת העמודות');
-        var f5 = fid(letter_(i)); key[f5] = { type: 'matrix', answer: ci >= 0 ? cols[ci].id : 'c1', explain: explain, max: perM };
+        var f5 = uniq(fid(letter_(i))); key[f5] = { type: 'matrix', answer: ci >= 0 ? cols[ci].id : 'c1', explain: explain, max: perM };
         outM.push({ field: f5, t: p[0] });
       });
       q.blocks.push({ k: 'matrix', cols: cols, rows: outM });
@@ -228,5 +245,7 @@ function buildExam_(v) {
   var sh = ss_().getSheetByName(CONTENT_SHEET);
   var vals = sh ? sh.getDataRange().getValues() : [];
   var r = parseContent_(vals, v);
+  var ref = resolveImg_(getSetting_('תמונת עזר'));
+  if (ref) r.exam.ref = { label: getSetting_('שם תמונת העזר') || 'דף עזר', url: ref };
   return { exam: r.exam, key: r.key, qmeta: r.qmeta, issues: r.issues };
 }

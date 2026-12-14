@@ -46,6 +46,11 @@ function normCls_(raw) {
   var s = String(raw == null ? '' : raw).trim();
   var tc = testClass_();
   if (tc && s.replace(/\s+/g, '') === tc.replace(/\s+/g, '')) return tc;
+  var gs = groups_();
+  if (gs.length) {
+    for (var gi = 0; gi < gs.length; gi++) if (s.replace(/['"׳״\s]/g, '') === gs[gi].name.replace(/['"׳״\s]/g, '')) return gs[gi].name;
+    return 'לא תקין: ' + s.slice(0, 20);
+  }
   if (getSetting_('אכיפת פורמט כיתה') === 'לא') return s.slice(0, 30);
   var t = s.replace(/[^א-ת0-9]/g, ''), m = t.match(/^([א-ת])([0-9]{1,2})$/);
   if (m) return m[1] + m[2];
@@ -72,7 +77,7 @@ function doGet(e) {
     if (!p.action) {
       if (p.page === 'result') return page_('Result', 'משוב על המבדק');
       if (p.page === 'teacher') {
-        if (!isAdmin_(p.key)) return HtmlService.createHtmlOutput('<p dir="rtl" style="font-family:sans-serif">מפתח שגוי.</p>');
+        if (!scope_(p.key)) return HtmlService.createHtmlOutput('<p dir="rtl" style="font-family:sans-serif">מפתח שגוי.</p>');
         var t = HtmlService.createTemplateFromFile('Teacher');
         t.key = p.key;
         return t.evaluate().setTitle('בדיקה: ' + (getSetting_('שם המבדק') || 'מבדק')).addMetaTag('viewport', 'width=device-width, initial-scale=1').setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
@@ -172,13 +177,13 @@ function meta_(v) {
       it.blocks.forEach(function (bl) {
         function add(f, label, kind, opts) {
           var k = b.key[f];
-          M[f] = { n: it.n, qid: it.id, stem: q.stem, label: label || '', kind: kind, opts: opts || null, max: k.max, type: k.type, rubric: k.rubric || '', answer: k.answer, accept: k.accept, show: k.show || '', explain: k.explain || '', model: k.model || '' };
+          M[f] = { n: it.n, qid: it.id, stem: q.stem, label: label || '', kind: kind, opts: opts || null, max: k.max, type: k.type, rubric: k.rubric || '', answer: k.answer, accept: k.accept, show: k.show || '', explain: k.explain || '', model: k.model || '', answers: k.answers || null };
           q.fields.push(f);
         }
         function om(arr) { var m = {}; arr.forEach(function (o) { m[o.id] = o.t; }); return m; }
         if (bl.k === 'mc') add(bl.field, '', 'mc', om(bl.opts));
         else if (bl.k === 'open') add(bl.field, bl.label || '', 'open');
-        else if (bl.k === 'cells') bl.rows.forEach(function (r) { r.cells.forEach(function (c, ci) { add(c.field, r.label + ' (' + bl.head[ci + 1] + ')', c.kind === 'num' ? 'num' : (b.key[c.field].type === 'manual' ? 'open' : 'text')); }); });
+        else if (bl.k === 'cells') bl.rows.forEach(function (r) { r.cells.forEach(function (c, ci) { add(c.field, r.label + ' (' + bl.head[ci + 1] + ')', c.kind === 'num' ? 'num' : (c.kind === 'short' ? 'short' : (b.key[c.field].type === 'manual' ? 'open' : 'text'))); }); });
         else if (bl.k === 'cloze') {
           bl.parts.forEach(function (p) {
             if (p.s !== undefined) lastText = p.s;
@@ -201,6 +206,7 @@ function correctDisplay_(m) {
   if (m.type === 'manual') return '';
   if (m.opts) return m.opts[m.answer] || '';
   if (m.type === 'num') return String(m.answer);
+  if (m.type === 'short') return (m.answers || [])[0] || '';
   return m.show || m.accept || '';
 }
 
@@ -231,6 +237,7 @@ function getStartInfo() {
     subtitle: getSetting_('כותרת משנה') || '',
     minutes: getSetting_('משך מומלץ בדקות') || '',
     testClass: testClass_(),
+    groups: groups_().map(function (g) { return g.name; }),
     feedbackEmail: getSetting_('אימייל למשוב'),
     versions: versions_().map(function (v) { return { id: v.id, label: v.label, locked: !!v.code }; })
   };
@@ -251,14 +258,33 @@ function norm_(s) {
   return String(s == null ? '' : s).replace(/[֑-ׇ]/g, '').replace(/[״"׳'`]/g, '').replace(/\s+/g, ' ').trim();
 }
 
+/** תשובה קצרה (שם או נוסחה): תלוי אותיות גדולות וקטנות, בלי תלות ברווחים, בספרות תחתיות ובסימני כיוון. */
+function normShort_(s) {
+  return String(s == null ? '' : s)
+    .replace(/[₀-₉]/g, function (c) { return String(c.charCodeAt(0) - 0x2080); })
+    .replace(/[\u200e\u200f\u2066-\u2069]/g, '')
+    .replace(/[֑-ׇ״"׳'`.\s]/g, '')
+    .replace(/[־–—]/g, '-');
+}
+function shortOk_(k, raw) {
+  return k.answers.some(function (acc) {
+    if (acc.indexOf('+') < 0) return normShort_(raw) === normShort_(acc);
+    function parts(x) { return String(x).replace(/\sו-?\s*|\sו(?=[A-Z])/g, '+').split(/[+,;]/).map(normShort_).filter(Boolean).sort().join('|'); }
+    return parts(raw) === parts(acc);
+  });
+}
+
 function scoreAuto_(key, answers) {
   var auto = 0, autoMax = 0, closedRows = [], manual = [];
   Object.keys(key).forEach(function (f) {
     var k = key[f], a = answers[f];
     var aStr = a == null ? '' : String(a);
     if (k.type === 'manual') { manual.push({ field: f, max: k.max, ans: aStr, rubric: k.rubric || '' }); return; }
+    // תשובה קצרה שלא זוהתה אוטומטית עוברת למורה, כדי לא לפסול ניסוח נכון אחר
+    if (k.type === 'short' && aStr.trim() && !shortOk_(k, aStr)) { manual.push({ field: f, max: k.max, ans: aStr, rubric: k.rubric || '' }); return; }
     var ok = false;
     if (k.type === 'mc' || k.type === 'select' || k.type === 'matrix') ok = aStr === k.answer;
+    else if (k.type === 'short') ok = aStr !== '' && shortOk_(k, aStr);
     else if (k.type === 'num') { var n = Number(norm_(aStr).replace(/[^\d.]/g, '')); ok = aStr !== '' && n === k.answer; }
     else if (k.type === 'text') { var nn = norm_(aStr); ok = [].concat(k.accept).some(function (acc) { return nn.indexOf(acc) !== -1; }); }
     var pts = ok ? k.max : 0;
@@ -282,7 +308,8 @@ function flags_(sub) {
 function saveDraft(sub) {
   if (!sub || !sub.sid) return { ok: false };
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  // טיוטה היא גיבוי בלבד (הדפדפן שומר עותק). כשהשרת עמוס מוותרים, כדי לא לעכב הגשות
+  if (!lock.tryLock(3000)) return { ok: false, busy: true };
   try {
     var sh = ss_().getSheetByName('טיוטות');
     var last = sh.getLastRow();
@@ -304,13 +331,14 @@ function submitExam(sub) {
   sub.name = normName_(sub.name);
   sub.cls = normCls_(sub.cls);
   if (!sub.name) return { ok: false, error: 'חסר שם' };
+  if (groups_().length && sub.cls.indexOf('לא תקין') === 0) return { ok: false, error: 'לא נבחרה קבוצה' };
   var v = normVer_(sub.version);
   var vi = versionInfo_(v);
   if (vi && vi.code && String(sub.code || '').trim() !== String(vi.code) && !(testClass_() && normCls_(sub.cls) === testClass_())) return { ok: false, error: 'קוד הנוסח חסר או שגוי' };
   var key = built_(v).key;
   var answers = sub.answers || {};
   var lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  lock.waitLock(60000);
   try {
     var ss = ss_();
     var res = ss.getSheetByName('תוצאות');
@@ -381,8 +409,9 @@ function getFeedback(code) {
     var got = 0, max = 0, parts = [];
     q.fields.forEach(function (f) {
       var fm = F[f], p = { label: fm.label, kind: fm.kind, max: fm.max };
-      if (fm.type === 'manual') {
+      if (fm.type === 'manual' || (fm.type === 'short' && openRows[f])) {
         var r = openRows[f] || [];
+        p.kind = 'open';
         p.ans = r[O.ans - 1] || '(לא נענה)';
         p.score = r[O.score - 1] === '' || r[O.score - 1] == null ? null : Number(r[O.score - 1]);
         p.feedback = r[O.fb - 1] || '';
@@ -404,7 +433,7 @@ function getFeedback(code) {
   });
   return {
     ok: true, name: row[R.name - 1], version: v, total: Number(row[R.total - 1]) || 0, max: row[R.max - 1],
-    general: row[R.gen - 1] || '', items: items
+    general: row[R.gen - 1] || '', items: items, feedbackEmail: getSetting_('אימייל למשוב'), title: getSetting_('שם המבדק')
   };
 }
 
@@ -412,11 +441,34 @@ function getFeedback(code) {
 
 function needAdmin_(key) { if (!isAdmin_(key)) throw new Error('מפתח שגוי'); }
 
+/**
+ * מפתח הרכזת רואה הכול. מפתח של מורה בקבוצה רואה רק את התלמידות שלה (ואת כיתת הניסוי).
+ * מחזיר {admin} או {group, teacher}, או null למפתח שגוי.
+ */
+function scope_(key) {
+  if (isAdmin_(key)) return { admin: true };
+  if (!key) return null;
+  var gs = groups_();
+  for (var i = 0; i < gs.length; i++) if (gs[i].key && gs[i].key === key) return { group: gs[i].name, teacher: gs[i].teacher };
+  return null;
+}
+function needTeacher_(key) { var s = scope_(key); if (!s) throw new Error('מפתח שגוי'); return s; }
+function inScope_(scope, cls) { return scope.admin || cls === scope.group || (!!testClass_() && cls === testClass_()); }
+/** מזהי ההגשות שהמפתח רשאי לגעת בהן. */
+function allowedSids_(scope) {
+  var ok = {};
+  table_('תוצאות').rows.forEach(function (r) { if (inScope_(scope, r[R.cls - 1])) ok[r[0]] = true; });
+  return ok;
+}
+
 /** כל הנתונים ללוח המורה. */
 function tGetAll(key) {
-  needAdmin_(key);
+  var scope = needTeacher_(key);
   var ss = ss_();
-  var res = table_('תוצאות').rows, op = table_('תשובות פתוחות').rows, cl = table_('תשובות סגורות').rows;
+  var res = table_('תוצאות').rows.filter(function (r) { return inScope_(scope, r[R.cls - 1]); });
+  var mine = {}; res.forEach(function (r) { mine[r[0]] = true; });
+  function own(r) { return mine[r[0]]; }
+  var op = table_('תשובות פתוחות').rows.filter(own), cl = table_('תשובות סגורות').rows.filter(own);
   var vs = versions_(), metas = {}, qmetaBy = {};
   vs.forEach(function (v) { metas[v.id] = meta_(v.id); qmetaBy[v.id] = built_(v.id).qmeta || {}; });
   function strip(mt) { // בלי המפתח של הנכונות הסגורות הם לא סודיים למורה, אבל נשלח רק מה שנחוץ
@@ -435,13 +487,17 @@ function tGetAll(key) {
     return { sid: r[0], field: r[O.field - 1], max: Number(r[O.max - 1]), ans: r[O.ans - 1], score: r[O.score - 1] === '' ? null : Number(r[O.score - 1]), fb: r[O.fb - 1] || '', sug: r[O.sug - 1] === '' ? null : Number(r[O.sug - 1]), sugNote: r[O.sugNote - 1] || '', rubric: r[O.rubric - 1] };
   });
   var closed = cl.map(function (r) { return { sid: r[0], field: r[3], ans: r[4], ok: r[5] === 1, pts: Number(r[6]), max: Number(r[7]) }; });
-  var drafts = Math.max(ss.getSheetByName('טיוטות').getLastRow() - 1, 0);
-  return { ok: true, metas: strip(metas), subs: subs, open: open, closed: closed, drafts: drafts, resultUrl: webUrl_() + '?page=result', qmetaBy: qmetaBy, versions: vs.map(function (v) { return { id: v.id, label: v.label, group: v.group, code: v.code }; }), title: getSetting_('שם המבדק') || 'מבדק', testClass: testClass_(), geminiReady: !!getSetting_('מפתח API של Gemini') };
+  var drafts = scope.admin ? Math.max(ss.getSheetByName('טיוטות').getLastRow() - 1, 0) : null;
+  return { ok: true, metas: strip(metas), subs: subs, open: open, closed: closed, drafts: drafts, resultUrl: webUrl_() + '?page=result', qmetaBy: qmetaBy, versions: vs.map(function (v) { return { id: v.id, label: v.label, group: v.group, code: v.code }; }), title: getSetting_('שם המבדק') || 'מבדק', testClass: testClass_(), geminiReady: !!getSetting_('מפתח API של Gemini'), group: scope.group || '', teacher: scope.teacher || '', groups: groups_().map(function (g) { return g.name; }), groupTeachers: groups_().map(function (g) { return { name: g.name, teacher: g.teacher }; }), feedbackEmail: getSetting_('אימייל למשוב') };
 }
 
 /** שמירת ניקוד ומשוב. items: [{sid, field, score, feedback}] */
 function tSaveGrades(key, items) {
-  needAdmin_(key);
+  var scope = needTeacher_(key);
+  if (!scope.admin) {
+    var ok = allowedSids_(scope);
+    items = (items || []).filter(function (it) { return it.sid && ok[it.sid]; });
+  }
   return saveGrades_(items);
 }
 function resolveSid_(item, resRows) {
@@ -540,7 +596,8 @@ function state_() {
 
 /** פרסום או הסרת פרסום של משובים. sids: מערך מזהים. */
 function tPublish(key, sids, flag, general) {
-  needAdmin_(key);
+  var scope = needTeacher_(key);
+  if (!scope.admin) { var ok = allowedSids_(scope); sids = (sids || []).filter(function (s) { return ok[s]; }); }
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -571,7 +628,9 @@ function resRowOf_(sh, sid) {
 
 /** תיקון פרטי תלמידה: כיתה ושם (מנורמלים). */
 function tUpdateStudent(key, sid, patch) {
-  needAdmin_(key);
+  var scope = needTeacher_(key);
+  if (!scope.admin && !allowedSids_(scope)[sid]) return { ok: false, error: 'התלמידה אינה בקבוצה שלך' };
+  if (patch && patch.cls !== undefined && groups_().length && normCls_(patch.cls).indexOf('לא תקין') === 0) return { ok: false, error: 'קבוצה לא מוכרת' };
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -598,7 +657,8 @@ function tUpdateStudent(key, sid, patch) {
 
 /** הסרה (הסתרה הפיכה) או שחזור של תלמידות. flag true = הסרה. */
 function tRemove(key, sids, flag) {
-  needAdmin_(key);
+  var scope = needTeacher_(key);
+  if (!scope.admin) { var ok = allowedSids_(scope); sids = (sids || []).filter(function (s) { return ok[s]; }); }
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -617,7 +677,8 @@ function tRemove(key, sids, flag) {
 
 /** מחיקה סופית (רק לתלמידות שהוסרו קודם). */
 function tDelete(key, sids) {
-  needAdmin_(key);
+  var scope = needTeacher_(key);
+  if (!scope.admin) { var ok = allowedSids_(scope); sids = (sids || []).filter(function (s) { return ok[s]; }); }
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -640,7 +701,8 @@ function tDelete(key, sids) {
 }
 
 function tSaveGeneral(key, sid, text) {
-  needAdmin_(key);
+  var scope = needTeacher_(key);
+  if (!scope.admin && !allowedSids_(scope)[sid]) return { ok: false };
   var sh = ss_().getSheetByName('תוצאות');
   var n = sh.getLastRow() - 1;
   if (n < 1) return { ok: false };
