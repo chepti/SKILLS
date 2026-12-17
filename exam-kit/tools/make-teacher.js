@@ -10,7 +10,7 @@ rep("<h1>בדיקת מבדק התא</h1>", '<h1 id="pageTitle">בדיקת מבד
 rep("<title>בדיקת מבדק התא</title>", "<title>בדיקת מבדק</title>");
 // כולל נוסחים נוספים
 rep('<input type="checkbox" id="inclC" checked style="margin-inline-end:6px">כולל מועד ב</label>', '<input type="checkbox" id="inclC" checked style="margin-inline-end:6px"><span id="inclTxt">כולל נוסחים נוספים</span></label>');
-rep('<label class="pill" style="cursor:pointer" title="כולל תלמידות שנבחנו במועד ב (נוסח ג) באותה כיתה, בבדיקה, בסיכומים ובטבלה">', '<label class="pill" id="inclLbl" style="cursor:pointer" title="כולל תלמידות שנבחנו בנוסחים שבקבוצה נפרדת (למשל מועד ב), בבדיקה, בסיכומים ובטבלה">');
+rep('<label class="pill" style="cursor:pointer" title="כולל תלמידים שנבחנו במועד ב (נוסח ג) באותה כיתה, בבדיקה, בסיכומים ובטבלה">', '<label class="pill" id="inclLbl" style="cursor:pointer" title="כולל תלמידים שנבחנו בנוסחים שבקבוצה נפרדת (למשל מועד ב), בבדיקה, בסיכומים ובטבלה">');
 // כפתור Gemini
 rep('<button class="pill go" id="nextTodo"', '<button class="pill" id="gemBtn" title="הסוכן (Gemini) מציע ניקוד והערה לכל תשובה פתוחה שעוד אין לה הצעה. נשלחות רק התשובות, בלי שמות">הצעות ניקוד מ-Gemini</button><span class="mut" id="gemSt"></span>\n      <button class="pill go" id="nextTodo"');
 
@@ -41,11 +41,11 @@ rep("(hasAB&&hasC?' מועד ב מוצג בנפרד כי שאלותיו שונו
 rep("  if(hasAB)h+=qBlock('AB','A',hasC?'נוסחים א וב':'');\n  if(hasC)h+=qBlock('C','C',hasAB?'מועד ב':'');", "  gkeys.forEach(function(g){h+=qBlock(g,groups[g][0],gkeys.length>1?groups[g].map(verLbl).join(', '):'');});");
 rep("  var byV={A:[],B:[],C:[]};complete.forEach(function(s){(byV[s.ver]||(byV[s.ver]=[])).push(totalOf(s.sid));});", "  var byV={};complete.forEach(function(s){(byV[s.ver]||(byV[s.ver]=[])).push(totalOf(s.sid));});");
 const i1 = t.indexOf("  h+='<h2 class=\"sec\">השוואת נוסחים</h2>"), j1 = t.indexOf('\n', i1);
-if (i1 < 0) { console.log('חסרה השוואת נוסחים'); fail++; } else t = t.slice(0, i1) + "  h+='<h2 class=\"sec\">השוואת נוסחים</h2><div class=\"panel\">'+VERS().map(function(v){var a=byV[v.id]||[];return esc(v.label)+': ממוצע '+r1(avg(a))+' ('+a.length+' תלמידות)';}).join(' · ')+'<div class=\"mut\">הפרש גדול עשוי להעיד שנוסח אחד קשה יותר, או על הבדל בין קבוצות הישיבה.</div></div>';" + t.slice(j1);
+if (i1 < 0) { console.log('חסרה השוואת נוסחים'); fail++; } else t = t.slice(0, i1) + "  h+='<h2 class=\"sec\">השוואת נוסחים</h2><div class=\"panel\">'+VERS().map(function(v){var a=byV[v.id]||[];return esc(v.label)+': ממוצע '+r1(avg(a))+' ('+a.length+' תלמידים)';}).join(' · ')+'<div class=\"mut\">הפרש גדול עשוי להעיד שנוסח אחד קשה יותר, או על הבדל בין קבוצות הישיבה.</div></div>';" + t.slice(j1);
 
 // פרסום: קודי גישה ומסנן נוסחים
 const i2 = t.indexOf("  if(ALL&&ALL.moedCode)h+="), j2 = t.indexOf('\n', i2);
-if (i2 < 0) { console.log('חסר פאנל מועד ב'); fail++; } else t = t.slice(0, i2) + "  var lockedV=VERS().filter(function(v){return v.code;});\n  if(lockedV.length)h+='<div class=\"panel\" style=\"margin-top:12px\"><b>נוסחים עם קוד גישה</b>: '+lockedV.map(function(v){return esc(v.label)+' <b style=\"direction:ltr;display:inline-block;letter-spacing:2px\">'+esc(v.code)+'</b>';}).join(' · ')+'. בטופס הכניסה התלמידות בוחרות את הנוסח ומקלידות את הקוד. אפשר להציג אותן יחד עם הכיתה או בלעדיהן בעזרת המתג בראש הדף.</div>';" + t.slice(j2);
+if (i2 < 0) { console.log('חסר פאנל מועד ב'); fail++; } else t = t.slice(0, i2) + "  var lockedV=VERS().filter(function(v){return v.code;});\n  if(lockedV.length)h+='<div class=\"panel\" style=\"margin-top:12px\"><b>נוסחים עם קוד גישה</b>: '+lockedV.map(function(v){return esc(v.label)+' <b style=\"direction:ltr;display:inline-block;letter-spacing:2px\">'+esc(v.code)+'</b>';}).join(' · ')+'. בטופס הכניסה התלמידים בוחרים את הנוסח ומקלידים את הקוד. אפשר להציג אותם יחד עם הכיתה או בלעדיהן בעזרת המתג בראש הדף.</div>';" + t.slice(j2);
 rep(`'<select id="pver" class="pill"><option value="">כל הנוסחים</option><option value="A">נוסח א</option><option value="B">נוסח ב</option><option value="C">מועד ב</option></select>'+`,
     `'<select id="pver" class="pill"><option value="">כל הנוסחים</option>'+VERS().map(function(v){return '<option value="'+esc(v.id)+'">'+esc(v.label)+'</option>';}).join('')+'</select>'+`);
 
@@ -55,14 +55,14 @@ rep("ALL=d;applyFilter();$('sst').textContent='';", "ALL=d;TESTCLS=d.testClass||
 rep("$('nextTodo').addEventListener('click',gotoNextTodo);", `$('nextTodo').addEventListener('click',gotoNextTodo);
 function runGemini(){
   if(!ALL||!ALL.geminiReady){$('gemSt').textContent='להדביק מפתח API בתא הצהוב בלשונית "הגדרות" בגיליון, ואז ללחוץ רענון.';return;}
-  var btn=$('gemBtn'),total=0;btn.disabled=true;$('gemSt').textContent='מבקשת הצעות...';
+  var btn=$('gemBtn'),total=0;btn.disabled=true;$('gemSt').textContent='מבקש הצעות...';
   function step(){
     run('tGemini',[KEY,{cls:clsFilter==='*'?'':clsFilter}],function(r){
       if(!r||!r.ok){btn.disabled=false;$('gemSt').textContent='שגיאה: '+((r&&r.error)||'לא ידועה');return;}
       total+=r.processed;$('gemSt').textContent='נוצרו הצעות ל-'+total+' תשובות'+(r.remaining>0?' · נשארו '+r.remaining:'');
       if(r.remaining>0&&r.processed>0)step();
       else if(r.remaining>0){btn.disabled=false;$('gemSt').textContent='לא נשמרו הצעות ל-'+r.remaining+' תשובות'+(r.error?': '+r.error:'')+'. אפשר ללחוץ שוב.';load();}
-      else{btn.disabled=false;$('gemSt').textContent='סיום: הצעות ל-'+total+' תשובות. מרעננת...';load();}
+      else{btn.disabled=false;$('gemSt').textContent='סיום: הצעות ל-'+total+' תשובות. מרענן...';load();}
     },function(){btn.disabled=false;$('gemSt').textContent='הבקשה נכשלה או נקטעה (ייתכן שהשירות עמוס). אפשר ללחוץ שוב להמשך.';load();});
   }
   step();

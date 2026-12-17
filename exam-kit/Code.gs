@@ -2,8 +2,8 @@
  * ערכה: מבדק מקוון בסגנון תנופה, אפליקציית אינטרנט ב-Apps Script שמחוברת לגיליון.
  * הגיליון מכיל את תוכן המבדק (לשונית "שאלון"), את ההגדרות ואת התוצאות.
  * Web app: Execute as me, Who has access: Anyone.
- *   (ללא פרמטרים)         דף המבדק לתלמידות
- *   ?page=result          צפייה במשוב (תלמידה, לפי קוד אישי, אחרי פרסום)
+ *   (ללא פרמטרים)         דף המבדק לתלמידים
+ *   ?page=result          צפייה במשוב (תלמיד, לפי קוד אישי, אחרי פרסום)
  *   ?page=teacher&key=KEY לוח המורה: בדיקה, תמונה כיתתית, פרסום משובים
  *   ?action=help          תיעוד ה-API (בלי סיסמה)
  * המפתחות (מורה וסוכן) נוצרים בהתקנה ונשמרים בגיליון ובהגדרות הסקריפט. אין סודות בקוד.
@@ -22,7 +22,7 @@ function ss_() {
   if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { /* ננסה את הגיליון הפעיל */ } }
   var a = SpreadsheetApp.getActiveSpreadsheet();
   if (a) { props_().setProperty('SS_ID', a.getId()); return a; }
-  throw new Error('לא נמצא הגיליון. הריצי בגיליון: מבדק > התקנה ראשונה.');
+  throw new Error('לא נמצא הגיליון. הריצו בגיליון: מבדק > התקנה ראשונה.');
 }
 
 function sheetInit_(sh) {
@@ -132,10 +132,10 @@ function doPost(e) {
 function help_() {
   return {
     ok: true, service: 'tnufa-style-exam-kit',
-    description: 'מבדק מקוון בסגנון תנופה. התלמידות עונות בדף הראשי, המורה בודקת בלוח המורה, והתלמידות רואות משוב בעזרת קוד אישי.',
+    description: 'מבדק מקוון בסגנון תנופה. התלמידים עונים בדף הראשי, התשובות נבדקות בלוח המורה, והתלמידים רואים משוב בעזרת קוד אישי.',
     pages: {
-      'הדף הראשי': 'מבדק לתלמידות',
-      '?page=result': 'משוב לתלמידה, לפי קוד אישי (אחרי פרסום)',
+      'הדף הראשי': 'מבדק לתלמידים',
+      '?page=result': 'משוב לתלמיד, לפי קוד אישי (אחרי פרסום)',
       '?page=teacher&key=KEY': 'לוח מורה: בדיקה עם כוכבים, תמונה כיתתית, פרסום משובים'
     },
     api: {
@@ -144,12 +144,12 @@ function help_() {
       'GET ?action=toscore&key=KEY[&all=1]': 'תשובות פתוחות שממתינות להצעת ניקוד מהסוכן (עם השאלה, התבחינים והתשובה). all=1 גם כאלה שכבר יש להן הצעה',
       'GET ?action=results&key=KEY': 'כל ההגשות',
       'GET ?action=sheet&key=KEY': 'קישור לגיליון',
-      'POST (text/plain, JSON) {key, action:"suggest", items:[{sid|match, field, score, note}]}': 'הצעת ניקוד: match הוא חלק משם התלמידה (במקום sid). בהתנגשות מוחזרת רשימת מועמדות',
+      'POST (text/plain, JSON) {key, action:"suggest", items:[{sid|match, field, score, note}]}': 'הצעת ניקוד: match הוא חלק משם התלמיד (במקום sid). בהתנגשות מוחזרת רשימת מועמדות',
       'POST {key, action:"ops", ops:[{action:"suggest"|"grade", items:[...]}]}': 'כמה פעולות בבקשה אחת, עם דיווח הצלחה או כשל לכל אחת. grade: {sid|match, field, score, feedback}'
     },
     auth: 'מפתח מורה בפרמטר key (בלשונית "מידע" בגיליון): גישה מלאה. מפתח סוכן (אם נוצר בהתקנה): state, toscore, suggest, והגשת ניסיון לכיתת הניסוי בלבד (ops עם submitTest)',
     classes: 'כיתה נכתבת כאות וספרה (ח2). כיתת הניסוי של מורים מוגדרת בהגדרות. toscore מקבל cls=ח2 לסינון',
-    notes: 'ניקוד פתוחות לפי תבחינים שמוחזרים ב-toscore. הצעת הסוכן מוצגת במסך הבדיקה ליד הכוכבים של המורה. ההערה (note) נכתבת בגוף שני, פונה לתלמידה, במשפטים שלמים, כך שהמורה יכולה להעתיק אותה למשוב.'
+    notes: 'ניקוד פתוחות לפי תבחינים שמוחזרים ב-toscore. הצעת הסוכן מוצגת במסך הבדיקה ליד הכוכבים של המורה. ההערה (note) נכתבת בגוף שני רבים, פונה לתלמידים, במשפטים שלמים, כך שאפשר להעתיק אותה למשוב.'
   };
 }
 
@@ -220,7 +220,7 @@ function newCode_(existing) {
   return 'X' + Date.now().toString(36).toUpperCase().slice(-5);
 }
 
-// ---------------------------------------------------------------- תלמידות
+// ---------------------------------------------------------------- תלמידים
 
 /** נוסחים מוגדרים בהגדרות: קוד | שם מוצג | קבוצה | קוד גישה. */
 function normVer_(v) {
@@ -393,14 +393,14 @@ function submitExam(sub) {
   }
 }
 
-/** משוב לתלמידה לפי קוד אישי. מוחזר רק אם המורה פרסמה. */
+/** משוב לתלמיד לפי קוד אישי. מוחזר רק אם המורה פרסמה. */
 function getFeedback(code) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length < 4) return { ok: false, error: 'נא להקליד את הקוד האישי.' };
   var res = table_('תוצאות').rows, row = null;
   for (var i = 0; i < res.length; i++) if (res[i][R.code - 1] === code) { row = res[i]; break; }
-  if (!row) return { ok: false, error: 'הקוד לא נמצא. בדקי שהקלדת נכון.' };
-  if (String(row[R.pub - 1]) !== 'כן') return { ok: false, error: 'המשוב עוד לא מוכן. נסי שוב אחרי שהמורה תפרסם.' };
+  if (!row) return { ok: false, error: 'הקוד לא נמצא. בדקו שהקלדת נכון.' };
+  if (String(row[R.pub - 1]) !== 'כן') return { ok: false, error: 'המשוב עוד לא מוכן. נסו שוב אחרי שהמורה תפרסם.' };
   var sid = row[0], v = row[R.ver - 1], m = meta_(v), F = m.fields;
   var closed = {}, openRows = {};
   table_('תשובות סגורות').rows.forEach(function (r) { if (r[0] === sid) closed[r[3]] = r; });
@@ -443,7 +443,7 @@ function getFeedback(code) {
 function needAdmin_(key) { if (!isAdmin_(key)) throw new Error('מפתח שגוי'); }
 
 /**
- * מפתח הרכזת רואה הכול. מפתח של מורה בקבוצה רואה רק את התלמידות שלה (ואת כיתת הניסוי).
+ * מפתח הרכזת רואה הכול. מפתח של מורה בקבוצה רואה רק את התלמידים שלה (ואת כיתת הניסוי).
  * מחזיר {admin} או {group, teacher}, או null למפתח שגוי.
  */
 function scope_(key) {
@@ -506,7 +506,7 @@ function resolveSid_(item, resRows) {
   if (!item.match) return { error: 'חסר sid או match' };
   var hits = resRows.filter(function (r) { return String(r[R.name - 1]).indexOf(item.match) !== -1; });
   if (hits.length === 1) return { sid: hits[0][0] };
-  if (!hits.length) return { error: 'לא נמצאה תלמידה: ' + item.match };
+  if (!hits.length) return { error: 'לא נמצאה תלמיד: ' + item.match };
   return { error: 'כמה מועמדות', candidates: hits.map(function (r) { return { sid: r[0], name: r[R.name - 1], ver: r[R.ver - 1] }; }) };
 }
 function openIndex_(sh) {
@@ -627,10 +627,10 @@ function resRowOf_(sh, sid) {
   return -1;
 }
 
-/** תיקון פרטי תלמידה: כיתה ושם (מנורמלים). */
+/** תיקון פרטי תלמיד: כיתה ושם (מנורמלים). */
 function tUpdateStudent(key, sid, patch) {
   var scope = needTeacher_(key);
-  if (!scope.admin && !allowedSids_(scope)[sid]) return { ok: false, error: 'התלמידה אינה בקבוצה שלך' };
+  if (!scope.admin && !allowedSids_(scope)[sid]) return { ok: false, error: 'התלמיד אינו בקבוצה שלכם' };
   if (patch && patch.cls !== undefined && groups_().length && normCls_(patch.cls).indexOf('לא תקין') === 0) return { ok: false, error: 'קבוצה לא מוכרת' };
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -656,7 +656,7 @@ function tUpdateStudent(key, sid, patch) {
   }
 }
 
-/** הסרה (הסתרה הפיכה) או שחזור של תלמידות. flag true = הסרה. */
+/** הסרה (הסתרה הפיכה) או שחזור של תלמידים. flag true = הסרה. */
 function tRemove(key, sids, flag) {
   var scope = needTeacher_(key);
   if (!scope.admin) { var ok = allowedSids_(scope); sids = (sids || []).filter(function (s) { return ok[s]; }); }
@@ -676,7 +676,7 @@ function tRemove(key, sids, flag) {
   }
 }
 
-/** מחיקה סופית (רק לתלמידות שהוסרו קודם). */
+/** מחיקה סופית (רק לתלמידים שהוסרו קודם). */
 function tDelete(key, sids) {
   var scope = needTeacher_(key);
   if (!scope.admin) { var ok = allowedSids_(scope); sids = (sids || []).filter(function (s) { return ok[s]; }); }

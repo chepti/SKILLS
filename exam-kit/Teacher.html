@@ -112,14 +112,14 @@ input.url{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:6
     <h1 id="pageTitle">בדיקת מבדק</h1>
     <button class="pill on" data-tab="grade">בדיקה</button>
     <button class="pill" data-tab="class">תמונה כיתתית</button>
-    <button class="pill" data-tab="pub">משובים לתלמידות</button>
+    <button class="pill" data-tab="pub">משובים לתלמידים</button>
     <span class="sp"></span>
     <div class="prog" title="תשובות פתוחות שנבדקו"><i id="pbar"></i></div>
     <span class="st" id="pst"></span>
     <span class="st" id="sst"></span>
     <select id="clsSel" class="pill" style="padding:4px 12px" aria-label="סינון לפי כיתה"></select>
-    <label class="pill" id="inclLbl" style="cursor:pointer" title="כולל תלמידות שנבחנו בנוסחים שבקבוצה נפרדת (למשל מועד ב), בבדיקה, בסיכומים ובטבלה"><input type="checkbox" id="inclC" checked style="margin-inline-end:6px"><span id="inclTxt">כולל נוסחים נוספים</span></label>
-    <label class="pill" style="cursor:pointer" title="הצגת תלמידות שהוסרו, לשחזור או למחיקה סופית"><input type="checkbox" id="showRem" style="margin-inline-end:6px">הצג מוסרות</label>
+    <label class="pill" id="inclLbl" style="cursor:pointer" title="כולל תלמידים שנבחנו בנוסחים שבקבוצה נפרדת (למשל מועד ב), בבדיקה, בסיכומים ובטבלה"><input type="checkbox" id="inclC" checked style="margin-inline-end:6px"><span id="inclTxt">כולל נוסחים נוספים</span></label>
+    <label class="pill" style="cursor:pointer" title="הצגת תלמידים שהוסרו, לשחזור או למחיקה סופית"><input type="checkbox" id="showRem" style="margin-inline-end:6px">הצג מוסרות</label>
     <button class="pill" id="refresh">רענון</button>
   </div>
 </header>
@@ -131,8 +131,8 @@ input.url{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:6
       <button class="pill" id="gemBtn" title="הסוכן (Gemini) מציע ניקוד והערה לכל תשובה פתוחה שעוד אין לה הצעה. נשלחות רק התשובות, בלי שמות">הצעות ניקוד מ-Gemini</button><span class="mut" id="gemSt"></span>
       <button class="pill go" id="nextTodo" title="קפיצה לתשובה הבאה שעוד לא נבדקה">לתשובה הבאה שלא נבדקה</button>
       <span class="mut">תצוגה:</span>
-      <button class="pill on" data-mode="student">לפי תלמידה</button>
-      <button class="pill" data-mode="question">לפי שאלה (כל התלמידות)</button>
+      <button class="pill on" data-mode="student">לפי תלמיד</button>
+      <button class="pill" data-mode="question">לפי שאלה (כל התלמידים)</button>
       <label class="pill" style="cursor:pointer"><input type="checkbox" id="onlyTodo" style="margin-inline-end:6px">רק מה שלא נבדק</label>
       <span class="mut" id="modehint"></span>
     </div>
@@ -252,11 +252,11 @@ function queueSave(o){
 }
 /* מאגר משפטי משוב: בכל כרטיס מוצעים 4 משפטים שונים, מהפחות בשימוש, כדי שלא יצא משוב זהה */
 var POOL={
- 'חיזוק':['תשובה מלאה ומנומקת. כל הכבוד.','הסבר ברור ומדויק. ככה כותבים בשפה מדעית.','יפה מאוד, רואים שחשבת על זה לעומק.','תשובה טובה, את מבינה את הרעיון.','כתבת בצורה מסודרת וקלה להבנה.','עבודה יפה. התשובה מראה שאת יודעת את החומר.'],
- 'נתונים':['שימוש מדויק בנתונים מהקטע.','כדאי לצטט מספר מהטבלה או מהגרף כדי לחזק את התשובה.','יפה שהשתמשת בנתון. כדאי להוסיף עוד אחד לתמיכה.','חסר נתון מהטבלה: חפשי איזה מספר מוכיח את הטענה.','נסי לכתוב את המספר עצמו ולא רק לציין שיש הבדל.'],
- 'מושגים':['כדאי להשתמש במושגים מדעיים (למשל: כלורופלסט, מיטוזה).','נסי להחליף ניסוח יומיומי במושג מדעי מדויק.','שימוש טוב במושגים. אפשר להוסיף עוד מושג אחד שלמדנו.','בדקי שהשם המדעי של כל חלק כתוב נכון.','המושג הנכון כבר אצלך, ועכשיו כדאי להסביר מה הוא עושה.'],
- 'הסבר':['חסר הסבר סיבתי: למה זה קורה?','כדאי לחבר בין הסיבה לתוצאה במילה "ולכן".','נסי להסביר בשלבים: קודם מה קורה, ואז למה זה משפיע.','התשובה מתארת מה קרה, ועכשיו כדאי להסביר מדוע.','חסרה חוליה אחת בשרשרת ההסבר. איזו?'],
- 'השלמה':['התשובה נכונה אבל קצרה. כדאי להרחיב במשפט נוסף.','נסי לכתוב במשפטים שלמים, וזה יעזור לך לנמק.','כדאי לקרוא שוב את השאלה ולוודא שענית על כל חלקיה.','יש כאן רעיון טוב. כדאי להמשיך ולפתח אותו.','בפעם הבאה כדאי לסיים במשפט מסכם אחד.']
+ 'חיזוק':['תשובה מלאה ומנומקת. כל הכבוד.','הסבר ברור ומדויק. ככה כותבים בשפה מדעית.','יפה מאוד, רואים שחשבתם על זה לעומק.','תשובה טובה, אתם מבינים את הרעיון.','כתבתם בצורה מסודרת וקלה להבנה.','עבודה יפה. התשובה מראה שאתם יודעים את החומר.'],
+ 'נתונים':['שימוש מדויק בנתונים מהקטע.','כדאי לצטט מספר מהטבלה או מהגרף כדי לחזק את התשובה.','יפה שהשתמשתם בנתון. כדאי להוסיף עוד אחד לתמיכה.','חסר נתון מהטבלה: חפשו איזה מספר מוכיח את הטענה.','נסו לכתוב את המספר עצמו ולא רק לציין שיש הבדל.'],
+ 'מושגים':['כדאי להשתמש במושגים מדעיים (למשל: כלורופלסט, מיטוזה).','נסו להחליף ניסוח יומיומי במושג מדעי מדויק.','שימוש טוב במושגים. אפשר להוסיף עוד מושג אחד שלמדנו.','בדקו שהשם המדעי של כל חלק כתוב נכון.','המושג הנכון כבר אצלכם, ועכשיו כדאי להסביר מה הוא עושה.'],
+ 'הסבר':['חסר הסבר סיבתי: למה זה קורה?','כדאי לחבר בין הסיבה לתוצאה במילה "ולכן".','נסו להסביר בשלבים: קודם מה קורה, ואז למה זה משפיע.','התשובה מתארת מה קרה, ועכשיו כדאי להסביר מדוע.','חסרה חוליה אחת בשרשרת ההסבר. איזו?'],
+ 'השלמה':['התשובה נכונה אבל קצרה. כדאי להרחיב במשפט נוסף.','נסו לכתוב במשפטים שלמים, וזה יעזור לכם לנמק.','כדאי לקרוא שוב את השאלה ולוודא שענו על כל חלקיה.','יש כאן רעיון טוב. כדאי להמשיך ולפתח אותו.','בפעם הבאה כדאי לסיים במשפט מסכם אחד.']
 };
 var CHIPUSE={};
 function pickChips(){
@@ -304,7 +304,7 @@ function fieldRow(o,showLabel){
   z.addEventListener('click',function(){o.score=null;queueSave(o);refreshCard(wrap,o);updateProgress();updateListDot(o.sid);});top.appendChild(z);
   var sv=document.createElement('span');sv.className='saved';sv.setAttribute('data-saved',o.sid+'|'+o.field);top.appendChild(sv);
   mine.appendChild(top);
-  var ta=document.createElement('textarea');ta.className='fb';ta.placeholder='משוב לתלמידה (יופיע לה אחרי הפרסום)';ta.value=o.fb||'';
+  var ta=document.createElement('textarea');ta.className='fb';ta.placeholder='משוב לתלמיד (יופיע לה אחרי הפרסום)';ta.value=o.fb||'';
   ta.addEventListener('input',function(){o.fb=ta.value;queueSave(o);});
   mine.appendChild(ta);
   var ch=document.createElement('div');ch.className='chips';
@@ -387,7 +387,7 @@ function updateListDot(sid){
 }
 function renderCards(keepScroll){
   var C=$('cards'),y=window.scrollY;C.innerHTML='';
-  if(!D.subs.length){C.innerHTML='<div class="empty-msg">עוד אין הגשות. אחרי שהתלמידות יגישו, התשובות יופיעו כאן.</div>';return;}
+  if(!D.subs.length){C.innerHTML='<div class="empty-msg">עוד אין הגשות. אחרי שהתלמידים יגישו, התשובות יופיעו כאן.</div>';return;}
   if(mode==='student'){
     var s=SUB[selSid];if(!s){return;}
     var head=document.createElement('div');head.className='card';
@@ -400,7 +400,7 @@ function renderCards(keepScroll){
     });
     var nav=document.createElement('div');nav.style.cssText='display:flex;gap:10px;margin-top:6px';
     var idx=D.subs.findIndex(function(x){return x.sid===selSid;});
-    if(idx<D.subs.length-1){var nx=document.createElement('button');nx.className='pill go';nx.textContent='התלמידה הבאה';nx.addEventListener('click',function(){selSid=D.subs[idx+1].sid;renderList();renderCards();window.scrollTo(0,0);});nav.appendChild(nx);}
+    if(idx<D.subs.length-1){var nx=document.createElement('button');nx.className='pill go';nx.textContent='התלמיד הבא';nx.addEventListener('click',function(){selSid=D.subs[idx+1].sid;renderList();renderCards();window.scrollTo(0,0);});nav.appendChild(nx);}
     C.appendChild(nav);
   }else{
     if(!selQ){var any=null;D.open.some(function(o){any=fmeta(o.sid,o.field).qid;return true;});selQ=any;renderList();}
@@ -427,13 +427,13 @@ function studentActions(s,C,head){
   function btn(t,fn,cls){var b=document.createElement('button');b.type='button';b.className='pill sm '+(cls||'');b.textContent=t;b.addEventListener('click',fn);bar.appendChild(b);return b;}
   btn('עריכת פרטים (שם וכיתה)',function(){openEditor(s,C,head);});
   if(!s.removed){
-    btn('הסרת תלמידה',function(){
+    btn('הסרת תלמיד',function(){
       run('tRemove',[KEY,[s.sid],true],function(){allSub(s.sid).removed=true;afterChange('הוסרה. אפשר לשחזר דרך "הצג מוסרות"');});
     });
   }else{
     btn('שחזור',function(){run('tRemove',[KEY,[s.sid],false],function(){allSub(s.sid).removed=false;afterChange('שוחזרה');});});
     var del=btn('מחיקה סופית',function(){
-      if(del.getAttribute('data-arm')!=='1'){del.setAttribute('data-arm','1');del.textContent='לחצי שוב למחיקה סופית (אי אפשר לבטל)';del.style.borderColor='var(--bad)';del.style.color='var(--bad)';setTimeout(function(){del.removeAttribute('data-arm');del.textContent='מחיקה סופית';del.style.borderColor='';del.style.color='';},5000);return;}
+      if(del.getAttribute('data-arm')!=='1'){del.setAttribute('data-arm','1');del.textContent='לחצו שוב למחיקה סופית (אי אפשר לבטל)';del.style.borderColor='var(--bad)';del.style.color='var(--bad)';setTimeout(function(){del.removeAttribute('data-arm');del.textContent='מחיקה סופית';del.style.borderColor='';del.style.color='';},5000);return;}
       run('tDelete',[KEY,[s.sid]],function(r){ALL.subs=ALL.subs.filter(function(x){return x.sid!==s.sid;});ALL.open=ALL.open.filter(function(x){return x.sid!==s.sid;});ALL.closed=ALL.closed.filter(function(x){return x.sid!==s.sid;});afterChange('נמחקה');});
     });
     var tg=document.createElement('span');tg.className='flag';tg.textContent='הוסרה: לא נכללת בסיכומים';bar.appendChild(tg);
@@ -444,7 +444,7 @@ function openEditor(s,C,head){
   var old=document.getElementById('editor');if(old){old.remove();return;}
   var p=document.createElement('div');p.className='card';p.id='editor';
   var groupList=(ALL.groups&&ALL.groups.length)?ALL.groups.concat(TESTCLS?[TESTCLS]:[]):null;
-  p.innerHTML='<h3>עריכת פרטי תלמידה</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px"><label>שם (פרטי ואות או שתיים)<input class="url" id="edName" style="direction:rtl;text-align:right" value="'+esc(s.name)+'"></label>'+(groupList?'<label>קבוצה<select class="url" id="edCls">'+groupList.map(function(g){return '<option value="'+esc(g)+'"'+(g===s.cls?' selected':'')+'>'+esc(g)+'</option>';}).join('')+'</select></label>':'<label>כיתה (אות וספרה, למשל ח2)<input class="url" id="edCls" style="direction:rtl;text-align:right" value="'+esc(s.cls)+'"></label>')+'</div><div class="chips" style="margin-top:10px"><button type="button" class="chip" id="edTest">העבר לכיתת הניסוי</button></div><div class="mut" id="edMsg" style="margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="pill go sm" id="edSave">שמירה</button><button type="button" class="pill sm" id="edCancel">ביטול</button></div>';
+  p.innerHTML='<h3>עריכת פרטי תלמיד</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px"><label>שם (פרטי ואות או שתיים)<input class="url" id="edName" style="direction:rtl;text-align:right" value="'+esc(s.name)+'"></label>'+(groupList?'<label>קבוצה<select class="url" id="edCls">'+groupList.map(function(g){return '<option value="'+esc(g)+'"'+(g===s.cls?' selected':'')+'>'+esc(g)+'</option>';}).join('')+'</select></label>':'<label>כיתה (אות וספרה, למשל ח2)<input class="url" id="edCls" style="direction:rtl;text-align:right" value="'+esc(s.cls)+'"></label>')+'</div><div class="chips" style="margin-top:10px"><button type="button" class="chip" id="edTest">העבר לכיתת הניסוי</button></div><div class="mut" id="edMsg" style="margin-top:6px"></div><div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="pill go sm" id="edSave">שמירה</button><button type="button" class="pill sm" id="edCancel">ביטול</button></div>';
   head.parentNode.insertBefore(p,head.nextSibling);
   $('edTest').addEventListener('click',function(){$('edCls').value=TESTCLS;});
   $('edCancel').addEventListener('click',function(){p.remove();});
@@ -463,7 +463,7 @@ function openEditor(s,C,head){
   });
 }
 var T0=Date.now(),BASE=null;
-var CHEER_AX=[[100,'סיימת! כל התשובות נבדקו. אפשר לעבור ללשונית "משובים לתלמידות".'],[75,'נשאר רבע אחרון. כמעט שם!'],[50,'חצי דרך. הקצב שלך מצוין.'],[25,'רבע מהדרך מאחוריך. ממשיכות.'],[0,'כל תשובה שנבדקת מקרבת אותך לסוף.']];
+var CHEER_AX=[[100,'סיימת! כל התשובות נבדקו. אפשר לעבור ללשונית "משובים לתלמידים".'],[75,'נשאר רבע אחרון. כמעט שם!'],[50,'חצי דרך. הקצב שלך מצוין.'],[25,'רבע מהדרך מאחוריך. ממשיכים.'],[0,'כל תשובה שנבדקת מקרבת אותך לסוף.']];
 function updateProgress(){
   var tot=D.open.length,done=D.open.filter(function(o){return o.score!=null;}).length,sug=D.open.filter(function(o){return o.sug!=null;}).length;
   $('pbar').style.width=(tot?done/tot*100:0)+'%';
@@ -501,7 +501,7 @@ function gotoNextTodo(){
   var after=fields.filter(function(w){return w.getBoundingClientRect().top>140;});
   var target=after[0]||fields[0];
   if(target){target.scrollIntoView({behavior:'smooth',block:'center'});var ta=target.querySelector('textarea');if(ta)setTimeout(function(){ta.focus({preventScroll:true});},350);return;}
-  // אין עוד בכרטיסים המוצגים: למצוא תלמידה או שאלה הבאה עם מה לבדוק
+  // אין עוד בכרטיסים המוצגים: למצוא תלמיד או שאלה הבאה עם מה לבדוק
   if(mode==='student'){
     var idx=D.subs.findIndex(function(x){return x.sid===selSid;}),n=D.subs.length;
     for(var i=1;i<=n;i++){var s=D.subs[(idx+i)%n];if(BYSID[s.sid].open.some(function(o){return o.score==null;})){selSid=s.sid;renderList();renderCards();window.scrollTo(0,0);return;}}
@@ -558,20 +558,20 @@ function renderDash(){
   }
   gkeys.forEach(function(g){h+=qBlock(g,groups[g][0],gkeys.length>1?groups[g].map(verLbl).join(', '):'');});
   // מסיחים
-  h+='<h2 class="sec">איזה מסיח משך תלמידות (שאלות סגורות)</h2><div class="panel">'+distractors()+'</div>';
+  h+='<h2 class="sec">איזה מסיח משך תלמידים (שאלות סגורות)</h2><div class="panel">'+distractors()+'</div>';
   // נוסחים
   var byV={};complete.forEach(function(s){(byV[s.ver]||(byV[s.ver]=[])).push(totalOf(s.sid));});
-  h+='<h2 class="sec">השוואת נוסחים</h2><div class="panel">'+VERS().map(function(v){var a=byV[v.id]||[];return esc(v.label)+': ממוצע '+r1(avg(a))+' ('+a.length+' תלמידות)';}).join(' · ')+'<div class="mut">הפרש גדול עשוי להעיד שנוסח אחד קשה יותר, או על הבדל בין קבוצות הישיבה.</div></div>';
+  h+='<h2 class="sec">השוואת נוסחים</h2><div class="panel">'+VERS().map(function(v){var a=byV[v.id]||[];return esc(v.label)+': ממוצע '+r1(avg(a))+' ('+a.length+' תלמידים)';}).join(' · ')+'<div class="mut">הפרש גדול עשוי להעיד שנוסח אחד קשה יותר, או על הבדל בין קבוצות הישיבה.</div></div>';
   // חיזוק
   var wk=complete.map(function(s){return {s:s,t:totalOf(s.sid)};}).sort(function(a,b){return a.t-b.t;}).slice(0,6);
-  if(wk.length){h+='<h2 class="sec">תלמידות שכדאי לשוחח איתן</h2><div class="panel"><table class="t"><tr><th>שם</th><th>ציון</th><th>היכולת החלשה</th></tr>'+wk.map(function(w){return '<tr><td>'+esc(w.s.name)+'</td><td>'+w.t+' / '+w.s.max+'</td><td>'+esc(weakest(w.s.sid))+'</td></tr>';}).join('')+'</table></div>';}
+  if(wk.length){h+='<h2 class="sec">תלמידים שכדאי לשוחח איתן</h2><div class="panel"><table class="t"><tr><th>שם</th><th>ציון</th><th>היכולת החלשה</th></tr>'+wk.map(function(w){return '<tr><td>'+esc(w.s.name)+'</td><td>'+w.t+' / '+w.s.max+'</td><td>'+esc(weakest(w.s.sid))+'</td></tr>';}).join('')+'</table></div>';}
   // יושרה
   var sus=D.subs.filter(function(s){return s.paste>0||s.blur>3||s.flags||(s.min!==''&&s.min<20);});
   h+='<h2 class="sec">נקודות לבדיקה (יושרה)</h2><div class="panel">'+(sus.length?'<table class="t"><tr><th>שם</th><th>הדבקה</th><th>יציאות מהחלון</th><th>משך</th><th>הקלדה חשודה</th></tr>'+sus.map(function(s){return '<tr><td>'+esc(s.name)+'</td><td>'+s.paste+'</td><td>'+s.blur+'</td><td>'+(s.min===''?'':s.min+' ד׳')+'</td><td>'+esc(s.flags)+'</td></tr>';}).join('')+'</table><div class="mut" style="margin-top:6px">אלה רמזים בלבד. ניסיון הדבקה נחסם, ויציאה מהחלון יכולה להיות תמימה.</div>':'<span class="mut">לא זוהה דבר חריג.</span>')+'</div>';
   // משוב
   var lv={'קל':0,'הוגן':0,'קשה':0};D.subs.forEach(function(s){if(lv[s.level]!=null)lv[s.level]++;});
   function texts(k,t){var a=D.subs.filter(function(s){return s[k]&&String(s[k]).trim();});return '<div class="flab" style="margin-top:10px">'+t+'</div>'+(a.length?'<ul style="margin:4px 0;padding-inline-start:22px">'+a.map(function(s){return '<li>'+esc(s[k])+'</li>';}).join('')+'</ul>':'<div class="mut">אין תשובות.</div>');}
-  h+='<h2 class="sec">משוב התלמידות על המבדק</h2><div class="panel">קל: '+lv['קל']+' · הוגן: '+lv['הוגן']+' · קשה: '+lv['קשה']+texts('like','בשיעורי מדעים אני אוהבת ש...')+texts('wish','בשיעורי מדעים אשמח ש...')+texts('act','פעילות או ניסוי שאהבתי')+'</div>';
+  h+='<h2 class="sec">משוב התלמידים על המבדק</h2><div class="panel">קל: '+lv['קל']+' · הוגן: '+lv['הוגן']+' · קשה: '+lv['קשה']+texts('like','בשיעורי מדעים אני אוהבת ש...')+texts('wish','בשיעורי מדעים אשמח ש...')+texts('act','פעילות או ניסוי שאהבתי')+'</div>';
   el.innerHTML=h;
 }
 function kpi(v,t){return '<div class="kpi"><b>'+v+'</b><span>'+t+'</span></div>';}
@@ -645,7 +645,7 @@ function drawRows(){
   el.innerHTML=rows.map(function(s){
     var i=openInfo(s.sid),tot=totalOf(s.sid);
     return '<tr><td>'+esc(fn(s))+'</td><td>'+esc(ln(s))+'</td><td>'+esc(s.cls)+'</td><td>'+verLbl(s.ver)+'</td><td>'+s.auto+'</td><td>'+(tot-s.auto)+'</td><td><b>'+tot+'</b> / '+s.max+'</td><td>'+pctOf(s)+'%</td><td>'+i.done+'/'+i.total+'</td><td style="direction:ltr;font-weight:700;letter-spacing:2px">'+esc(s.code)+'</td><td><input type="checkbox" class="ck pub" data-sid="'+s.sid+'"'+(s.pub?' checked':'')+'></td><td><input class="url gen" data-sid="'+s.sid+'" style="direction:rtl;text-align:right;min-width:180px" value="'+esc(s.gen)+'" placeholder="משפט או שניים"></td><td><button type="button" class="pill sm edit-s" data-sid="'+s.sid+'">שם או כיתה</button></td></tr>';
-  }).join('')||'<tr><td colspan="13" class="mut">אין תלמידות שמתאימות לסינון.</td></tr>';
+  }).join('')||'<tr><td colspan="13" class="mut">אין תלמידים שמתאימים לסינון.</td></tr>';
   $('pcount').textContent=rows.length+' מתוך '+D.subs.length;
   Array.prototype.forEach.call($('ptable').querySelectorAll('th[data-sort]'),function(th){
     var on=th.getAttribute('data-sort')===PT.sort;th.setAttribute('aria-sort',on?(PT.dir>0?'ascending':'descending'):'none');
@@ -676,11 +676,11 @@ function copyRows(){
 }
 function renderPub(){
   var el=$('pubv');
-  var h='<h2 class="sec" style="margin-top:4px">פרסום משובים לתלמידות</h2><div class="panel"><div>תלמידות נכנסות לכתובת הזו ומקלידות את הקוד האישי שלהן (הן קיבלו אותו בסוף המבדק):</div><input class="url" readonly value="'+esc(D.resultUrl)+'" onclick="this.select()"><div class="mut" style="margin-top:6px">משוב נראה לתלמידה רק אחרי שסימנת "פורסם". בין הניקוד והמשוב שכתבת היא תראה גם הסבר לכל שאלה סגורה ותשובה לדוגמה לפתוחות.</div></div>';
+  var h='<h2 class="sec" style="margin-top:4px">פרסום משובים לתלמידים</h2><div class="panel"><div>תלמידים נכנסים לכתובת הזו ומקלידים את הקוד האישי שלהם (הם קיבלו אותו בסוף המבדק):</div><input class="url" readonly value="'+esc(D.resultUrl)+'" onclick="this.select()"><div class="mut" style="margin-top:6px">משוב נראה לתלמידים רק אחרי שסימנתם "פורסם". לצד הניקוד והמשוב שכתבתם יוצג גם הסבר לכל שאלה סגורה ותשובה לדוגמה לפתוחות.</div></div>';
   var lockedV=VERS().filter(function(v){return v.code;});
-  if(lockedV.length)h+='<div class="panel" style="margin-top:12px"><b>נוסחים עם קוד גישה</b>: '+lockedV.map(function(v){return esc(v.label)+' <b style="direction:ltr;display:inline-block;letter-spacing:2px">'+esc(v.code)+'</b>';}).join(' · ')+'. בטופס הכניסה התלמידות בוחרות את הנוסח ומקלידות את הקוד. אפשר להציג אותן יחד עם הכיתה או בלעדיהן בעזרת המתג בראש הדף.</div>';
+  if(lockedV.length)h+='<div class="panel" style="margin-top:12px"><b>נוסחים עם קוד גישה</b>: '+lockedV.map(function(v){return esc(v.label)+' <b style="direction:ltr;display:inline-block;letter-spacing:2px">'+esc(v.code)+'</b>';}).join(' · ')+'. בטופס הכניסה התלמידים בוחרים את הנוסח ומקלידים את הקוד. אפשר להציג אותם יחד עם הכיתה או בלעדיהן בעזרת המתג בראש הדף.</div>';
   h+='<div style="margin:14px 0;display:flex;gap:10px;flex-wrap:wrap"><button class="pill go" id="pubAll">פרסום לכל מי שנבדקה במלואה</button><button class="pill" id="unpubAll">הסרת פרסום מכולן</button></div>';
-  h+='<h2 class="sec">טבלת תלמידות</h2><div class="panel">'+
+  h+='<h2 class="sec">טבלת תלמידים</h2><div class="panel">'+
    '<div class="pfilters"><input id="pq" class="url" placeholder="חיפוש לפי שם, קוד או כיתה" style="max-width:240px;direction:rtl;text-align:right">'+
    '<select id="pver" class="pill"><option value="">כל הנוסחים</option>'+VERS().map(function(v){return '<option value="'+esc(v.id)+'">'+esc(v.label)+'</option>';}).join('')+'</select>'+
    '<select id="pdone" class="pill"><option value="">נבדקה: הכול</option><option value="full">נבדקה במלואה</option><option value="part">עוד לא נבדקה במלואה</option></select>'+
@@ -688,7 +688,7 @@ function renderPub(){
    '<span class="mut">אחוז:</span><input id="pmin" type="number" min="0" max="100" class="url" placeholder="מ-" style="width:76px"><input id="pmax" type="number" min="0" max="100" class="url" placeholder="עד" style="width:76px">'+
    '<button type="button" class="pill sm" id="pclr">ניקוי</button><span class="mut" id="pcount"></span><span class="sp"></span><button type="button" class="pill go sm" id="pcopy" title="מעתיקה את השורות המוצגות (שם, אות משפחה, כיתה, נוסח, ציון) להדבקה בגיליון, למשל בשביל התל״פ">העתקת הטבלה לגיליון</button></div>'+
    '<textarea id="copybox" style="display:none;width:100%;height:90px;margin:8px 0;direction:rtl;font-family:inherit" readonly></textarea>'+
-   '<div class="tblscroll"><table class="t sortable" id="ptable"><thead><tr>'+COLS.map(function(c){return '<th data-sort="'+c[0]+'" tabindex="0" role="button" title="לחיצה למיון">'+c[1]+'<i></i></th>';}).join('')+'<th>משוב כללי לתלמידה</th><th>עריכה</th></tr></thead><tbody id="ptbody"></tbody></table></div></div>';
+   '<div class="tblscroll"><table class="t sortable" id="ptable"><thead><tr>'+COLS.map(function(c){return '<th data-sort="'+c[0]+'" tabindex="0" role="button" title="לחיצה למיון">'+c[1]+'<i></i></th>';}).join('')+'<th>משוב כללי לתלמיד</th><th>עריכה</th></tr></thead><tbody id="ptbody"></tbody></table></div></div>';
   el.innerHTML=h;
   Array.prototype.forEach.call(el.querySelectorAll('th[data-sort]'),function(th){
     function go(){var k=th.getAttribute('data-sort');if(PT.sort===k)PT.dir*=-1;else{PT.sort=k;PT.dir=1;}drawRows();}
@@ -723,7 +723,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'),function(b
   b.addEventListener('click',function(){
     mode=b.getAttribute('data-mode');
     Array.prototype.forEach.call(document.querySelectorAll('[data-mode]'),function(x){x.classList.toggle('on',x===b);});
-    $('modehint').textContent=mode==='question'?'בדיקה לפי שאלה מהירה יותר: אותם תבחינים לכל התלמידות ברצף.':'';
+    $('modehint').textContent=mode==='question'?'בדיקה לפי שאלה מהירה יותר: אותם תבחינים לכל התלמידים ברצף.':'';
     renderList();renderCards();updateProgress();
   });
 });
@@ -732,14 +732,14 @@ $('refresh').addEventListener('click',load);
 $('nextTodo').addEventListener('click',gotoNextTodo);
 function runGemini(){
   if(!ALL||!ALL.geminiReady){$('gemSt').textContent='להדביק מפתח API בתא הצהוב בלשונית "הגדרות" בגיליון, ואז ללחוץ רענון.';return;}
-  var btn=$('gemBtn'),total=0;btn.disabled=true;$('gemSt').textContent='מבקשת הצעות...';
+  var btn=$('gemBtn'),total=0;btn.disabled=true;$('gemSt').textContent='מבקש הצעות...';
   function step(){
     run('tGemini',[KEY,{cls:clsFilter==='*'?'':clsFilter}],function(r){
       if(!r||!r.ok){btn.disabled=false;$('gemSt').textContent='שגיאה: '+((r&&r.error)||'לא ידועה');return;}
       total+=r.processed;$('gemSt').textContent='נוצרו הצעות ל-'+total+' תשובות'+(r.remaining>0?' · נשארו '+r.remaining:'');
       if(r.remaining>0&&r.processed>0)step();
       else if(r.remaining>0){btn.disabled=false;$('gemSt').textContent='לא נשמרו הצעות ל-'+r.remaining+' תשובות'+(r.error?': '+r.error:'')+'. אפשר ללחוץ שוב.';load();}
-      else{btn.disabled=false;$('gemSt').textContent='סיום: הצעות ל-'+total+' תשובות. מרעננת...';load();}
+      else{btn.disabled=false;$('gemSt').textContent='סיום: הצעות ל-'+total+' תשובות. מרענן...';load();}
     },function(){btn.disabled=false;$('gemSt').textContent='הבקשה נכשלה או נקטעה (ייתכן שהשירות עמוס). אפשר ללחוץ שוב להמשך.';load();});
   }
   step();

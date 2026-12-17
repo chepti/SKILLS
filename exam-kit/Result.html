@@ -41,7 +41,7 @@ footer a{text-decoration:none;font-weight:700;color:var(--accent);}
 <header class="bar"><div class="wrap"><h1>משוב על המבדק</h1></div></header>
 <main class="wrap">
   <div class="form" id="form">
-    <p style="margin:0 0 10px">הקלידי את הקוד האישי שקיבלת בסוף המבדק.</p>
+    <p style="margin:0 0 10px">הקלידו את הקוד האישי שקיבלת בסוף המבדק.</p>
     <input class="txt" id="code" type="text" maxlength="8" autocomplete="off" aria-label="קוד אישי">
     <button type="button" class="pill go" id="go" style="margin-inline-start:10px">צפייה במשוב</button>
     <p class="err" id="err" role="alert"></p>
@@ -83,7 +83,7 @@ function go(){
   $('err').textContent='';
   var c=$('code').value;$('go').disabled=true;
   google.script.run.withSuccessHandler(function(d){$('go').disabled=false;if(d&&d.ok)render(d);else $('err').textContent=(d&&d.error)||'שגיאה';})
-   .withFailureHandler(function(){$('go').disabled=false;$('err').textContent='החיבור נכשל. נסי שוב.';}).getFeedback(c);
+   .withFailureHandler(function(){$('go').disabled=false;$('err').textContent='החיבור נכשל. נסו שוב.';}).getFeedback(c);
 }
 $('go').addEventListener('click',go);
 $('code').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
