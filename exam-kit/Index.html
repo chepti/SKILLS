@@ -337,7 +337,7 @@ function lineSVG(g){
   if(!(g.series.length===1&&g.series[0].style==='points'))g.series.forEach(function(se,si){var yy=H-10;var x0=lx+si*170;
     s+='<line x1="'+x0+'" y1="'+(yy-5)+'" x2="'+(x0+34)+'" y2="'+(yy-5)+'" stroke="'+cols[si]+'" stroke-width="3"'+(se.style==='dash'?' stroke-dasharray="7 4"':'')+'/>'+
        (si===0?'<circle cx="'+(x0+17)+'" cy="'+(yy-5)+'" r="5" fill="'+cols[si]+'"/>':'<rect x="'+(x0+12)+'" y="'+(yy-10)+'" width="10" height="10" fill="'+cols[si]+'"/>')+
-       '<text x="'+(x0+42)+'" y="'+yy+'" font-size="15" fill="'+ink+'">'+se.name+'</text>';});
+       '<text x="'+(x0+42)+'" y="'+yy+'" direction="ltr" font-size="15" fill="'+ink+'">'+se.name+'</text>';});
   return s+'</svg>';
 }
 

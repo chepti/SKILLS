@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משוב על המבדק</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700&display=swap" rel="stylesheet">
+/*__STYLE__*/
+<style>
+.unit{display:block;margin-top:56px;}
+figure img{max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px;}
+.refimg img{width:100%;height:auto;display:block;margin:8px 0;}
+.hidden{display:none;}
+.entry{margin:36px 0;padding:22px 24px;background:var(--soft);border-radius:14px;}
+input.code{width:220px;letter-spacing:4px;text-transform:uppercase;text-align:center;direction:ltr;}
+.sum{margin-top:28px;padding:20px 24px;border-radius:20px;background:#f0efff;display:flex;flex-wrap:wrap;gap:8px 26px;align-items:center;}
+.sum .who{font-size:22px;font-weight:700;color:var(--accent);flex:1 1 200px;}
+.sum .big{font-size:46px;font-weight:700;color:var(--accent);line-height:1.2;} .sum .big small{font-size:20px;color:var(--ink-3);font-weight:500;}
+.map{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;}
+.map button{width:40px;height:40px;border-radius:50%;border:2px solid transparent;font:inherit;font-weight:700;font-size:15px;cursor:pointer;}
+.legend{flex:1 1 100%;font-size:14px;color:var(--ink-3);}
+.full{background:#dff2e6;color:#14633c;} .part{background:#ffedd6;color:#8f4d00;} .zero{background:#fbe4e2;color:var(--bad);}
+.gen{margin:18px 0 0;padding:16px 20px;background:#fff6ee;border:2px solid var(--orange);border-radius:14px;white-space:pre-wrap;}
+.gen b{display:block;color:#a84d17;}
+.q{scroll-margin-top:16px;}
+.badge{display:inline-block;float:left;margin:0 12px 4px 0;font-size:14.5px;font-weight:700;border-radius:999px;padding:1px 14px;white-space:nowrap;}
+.row{cursor:default;padding:8px 12px;border-radius:12px;border:2px solid transparent;}
+.row.good{background:#e9f7ef;border-color:#bfe5cf;} .row.wrong{background:#fdecea;border-color:#f3c3bf;}
+.row .sq,.row .sq:hover{cursor:default;background:#fff;border-color:#6a6a7a;} .row .sq.sel{border-color:var(--accent);background:#f0efff;}
+.mark{flex:none;font-size:14px;font-weight:700;white-space:nowrap;margin-top:3px;} .good>.mark,.okt{color:var(--ok);} .wrong>.mark,.not{color:var(--bad);}
+.box{border:2px solid #c9c9d6;border-radius:8px;padding:8px 16px;white-space:pre-wrap;background:#fff;min-height:44px;}
+.cap{font-size:14px;font-weight:700;color:var(--accent);margin:10px 0 2px;}
+.fbt{margin-top:10px;padding:12px 16px;background:#fff6ee;border:2px solid var(--orange);border-radius:12px;white-space:pre-wrap;}
+.fbt b{display:block;color:#a84d17;font-size:15px;}
+details{margin-top:10px;background:var(--soft);border-radius:12px;padding:8px 16px;}
+details summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:15.5px;}
+table.cells td{vertical-align:top;} table.cells td.ok{background:#e9f7ef;} table.cells td.bad{background:#fdecea;}
+table.cells td.c{vertical-align:middle;}
+.sm{display:block;font-size:14px;line-height:1.6;}
+.chip{display:inline-block;border-radius:8px;padding:0 10px;font-weight:700;line-height:1.9;margin:0 3px;}
+.chip.ok{background:#e9f7ef;color:#14633c;} .chip.bad{background:#fdecea;color:var(--bad);text-decoration:line-through;}
+.chip.right{background:#fff;border:2px solid #9ed3b4;color:#14633c;}
+.rad{cursor:default;} .rad.right{border:3px solid var(--ok);} .rad.sel.right{background:var(--ok);} .rad.sel.wrongsel{background:var(--bad);border-color:var(--bad);}
+@media print{.entry,.map,.legend,#print{display:none!important;} .q{break-inside:avoid;} details>*{display:block;}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap"><h1 id="htitle">משוב על המבדק</h1><span class="sub" id="hsub"></span><span class="spacer"></span><button type="button" class="pill hidden" id="print">הדפסה או שמירה כקובץ</button></div></header>
+<main class="wrap">
+  <div class="entry" id="form">
+    <p style="margin:0 0 10px">כאן מקלידים את הקוד האישי שהתקבל בסוף המבדק.</p>
+    <input class="txt code" id="code" type="text" maxlength="8" autocomplete="off" aria-label="קוד אישי">
+    <button type="button" class="pill go" id="go" style="margin-inline-start:10px">צפייה במשוב</button>
+    <p class="err" id="err" role="alert"></p>
+  </div>
+  <div id="out"></div>
+</main>
+<footer><div class="wrap">נבנה על ידי <a href="https://chepti.com" target="_blank" rel="noopener">חולמים תקשוב</a><a id="fbLink" href="#" style="display:none;margin-inline-start:auto">שליחת משוב על האתר</a></div></footer>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i);};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+/*__DRAW__*/
+var P={},MODEL=[];
+function cls(got,max){return got>=max?'full':(got<=0?'zero':'part');}
+function pts(got,max){return got+' מתוך '+max;}
+function get(f){return P[f]||{max:0,score:0,raw:''};}
+function optText(opts,id){for(var i=0;i<opts.length;i++)if(opts[i].id===id)return opts[i].t;return '';}
+function openExtra(p,label){
+  var h='';
+  if(p.feedback)h+='<div class="fbt"><b>משוב מהמורה'+(label?' · '+label:'')+'</b>'+esc(p.feedback)+'</div>';
+  if(p.model)MODEL.push((label?label+': ':'')+p.model);
+  return h;
+}
+function scoreText(p){return p.score==null?'עוד לא נבדק':'ניקוד: '+pts(p.score,p.max);}
+function blockMC(b){
+  var p=get(b.field),right=p.correct;
+  return '<div class="opts">'+b.opts.map(function(o,i){
+    var sel=p.raw===o.id,good=p.ok?sel:o.t===right;
+    var mark=sel?(p.ok?'נבחר, ונכון':'נבחר, ולא נכון'):(good?'התשובה הנכונה':'');
+    return '<div class="row'+(good?' good':(sel?' wrong':''))+'"><span class="sq'+(sel?' sel':'')+'">'+(sel?'X':'')+'</span><span class="num">'+(i+1)+'</span><span class="otxt">'+o.t+'</span><span class="mark">'+mark+'</span></div>';
+  }).join('')+'</div>'+(p.raw?'':'<p class="not">לא סומנה תשובה.</p>');
+}
+function blockOpen(b){
+  var p=get(b.field);
+  return (b.label?'<div class="lab">'+b.label+'</div>':'')+'<div class="cap">התשובה שלך</div><div class="box">'+esc(p.ans)+'</div><div class="cap">'+scoreText(p)+'</div>'+openExtra(p,'');
+}
+function blockCells(b){
+  var after='';
+  var h='<div class="tblwrap"><table class="cells"><tr>'+b.head.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr>';
+  b.rows.forEach(function(r){
+    h+='<tr><td>'+r.label+'</td>'+r.cells.map(function(c,ci){
+      var p=get(c.field),label=r.label+' ('+b.head[ci+1]+')';
+      if(p.kind==='open'){
+        after+=openExtra(p,esc(label));
+        return '<td class="'+(p.score==null?'':(p.score>=p.max?'ok':(p.score>0?'':'bad')))+'">'+esc(p.ans)+'<span class="sm">'+scoreText(p)+'</span></td>';
+      }
+      return '<td class="'+(p.ok?'ok':'bad')+'">'+esc(p.ans)+'<span class="sm '+(p.ok?'okt':'not')+'">'+(p.ok?'נכון':'התשובה הנכונה: '+esc(p.correct))+'</span></td>';
+    }).join('')+'</tr>';
+  });
+  return h+'</table></div>'+after;
+}
+function blockCloze(b){
+  var h='<div class="cloze">';
+  b.parts.forEach(function(x){
+    if(x.s!==undefined){h+=x.s+' ';return;}
+    var p=get(x.field),mine=optText(x.opts,p.raw)||'לא נענה';
+    h+=p.ok?'<span class="chip ok">'+mine+'</span> ':'<span class="chip bad">'+mine+'</span><span class="chip right">'+esc(p.correct)+'</span> ';
+  });
+  return h+'</div>';
+}
+function blockMatrix(b){
+  var h='<div class="tblwrap"><table class="cells"><tr><th>הפריט</th>'+b.cols.map(function(c){return '<th>'+c.t+'</th>';}).join('')+'</tr>';
+  b.rows.forEach(function(r){
+    var p=get(r.field);
+    h+='<tr><td class="'+(p.ok?'ok':'bad')+'">'+r.t+'<span class="sm '+(p.ok?'okt':'not')+'">'+(p.ok?'נכון':(p.raw?'לא נכון':'לא נענה'))+'</span></td>'+b.cols.map(function(c){
+      var sel=p.raw===c.id,right=c.t===p.correct;
+      return '<td class="c"><span class="rad'+(sel?' sel':'')+(right?' right':'')+(sel&&!p.ok?' wrongsel':'')+'" role="img" aria-label="'+(sel?'נבחר':(right?'התשובה הנכונה':'לא נבחר'))+'"></span></td>';
+    }).join('')+'</tr>';
+  });
+  return h+'</table></div><span class="sm">עיגול מלא הוא הבחירה שלך, ומסגרת ירוקה היא התשובה הנכונה.</span>';
+}
+function figure(it){return '<figure>'+(it.svg?it.svg:(it.url?'<img src="'+esc(it.url)+'" alt="'+esc(it.alt||'')+'">':''))+'<figcaption>'+esc(it.cap||'')+'</figcaption></figure>';}
+function question(it,score,own){
+  MODEL=[];
+  var h='<div class="q" id="q-'+it.n+'"><div class="qn">'+it.n+'</div><div class="qb"><span class="badge '+cls(score.got,score.max)+'">'+pts(score.got,score.max)+'</span><p class="qt">'+it.stem+'</p>'+own;
+  var explain=[];
+  it.blocks.forEach(function(b){
+    if(b.k==='mc')h+=blockMC(b);else if(b.k==='open')h+=blockOpen(b);else if(b.k==='cells')h+=blockCells(b);
+    else if(b.k==='cloze')h+=blockCloze(b);else if(b.k==='matrix')h+=blockMatrix(b);
+  });
+  score.parts.forEach(function(p){if(p.explain&&explain.indexOf(p.explain)<0)explain.push(p.explain);});
+  function box(t,a){return a.length?'<details'+(score.got<score.max?' open':'')+'><summary>'+t+'</summary>'+a.map(function(x){return '<div>'+esc(x)+'</div>';}).join('')+'</details>':'';}
+  return h+box('הסבר',explain)+box('תשובה לדוגמה',MODEL)+'</div></div>';
+}
+function render(d){
+  var ex=d.exam,byN={};P={};
+  d.items.forEach(function(q){byN[q.n]=q;q.parts.forEach(function(p){P[p.f]=p;});});
+  var h='<div class="sum"><div class="who">'+esc(d.name)+'</div><div class="big">'+d.total+' <small>מתוך '+d.max+'</small></div>'+
+    '<div class="map">'+d.items.map(function(q){return '<button type="button" class="'+cls(q.got,q.max)+'" data-q="'+q.n+'" title="שאלה '+q.n+': '+pts(q.got,q.max)+'">'+q.n+'</button>';}).join('')+'</div>'+
+    '<div class="legend">ירוק: ניקוד מלא. כתום: ניקוד חלקי. אדום: ללא ניקוד. לחיצה על מספר מעבירה אל השאלה.</div></div>';
+  if(d.general)h+='<div class="gen"><b>מהמורה</b>'+esc(d.general)+'</div>';
+  if(ex.ref)h+='<details class="refimg"><summary>'+esc(ex.ref.label)+'</summary><img src="'+esc(ex.ref.url)+'" alt="'+esc(ex.ref.label)+'"></details>';
+  ex.units.forEach(function(u){
+    var inRead=false,own='';
+    var rOpen=function(){if(inRead)return '';inRead=true;return '<div class="reading"><div class="rh">קטע קריאה</div><div class="rb">';};
+    var rClose=function(){if(!inRead)return '';inRead=false;return '</div><div class="rf">סוף קטע הקריאה</div></div>';};
+    h+='<section class="unit"><div class="hero'+(u.image?'':' plain')+'">'+(u.image?'<img src="'+esc(u.image)+'" alt="">':'')+'<div class="cap" style="color:#fff;margin:0"><b>יחידה '+u.n+': '+u.title+'</b><span>'+u.about+'</span></div></div>';
+    u.items.forEach(function(it,ii){
+      var reads=false;
+      for(var j=ii;j<u.items.length&&u.items[j].t!=='q';j++)if(u.items[j].t==='p'||u.items[j].t==='table')reads=true;
+      if(it.t==='q'){h+=rClose();h+=question(it,byN[it.n],own);own='';return;}
+      if(reads||inRead)h+=rOpen();
+      if(it.t==='p')h+='<div class="passage"><p>'+it.html+'</p></div>';
+      else if(it.t==='fig'){if(inRead)h+=figure(it);else own+=figure(it);}
+      else if(it.t==='graph')h+='<figure>'+lineSVG(it)+'<figcaption>'+it.cap+'</figcaption></figure>'+(it.note?'<p class="note" style="text-align:center">'+it.note+'</p>':'');
+      else if(it.t==='table')h+='<p style="margin:14px 0 0;font-weight:700">'+it.cap+'</p><table class="data"><tr>'+it.head.map(function(x){return '<th>'+x+'</th>';}).join('')+'</tr>'+it.rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i===0?' class="l"':'')+'>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</table>'+(it.note?'<p class="note">'+it.note+'</p>':'');
+    });
+    h+=rClose()+own+'</section>';
+  });
+  $('out').innerHTML=h;$('form').classList.add('hidden');$('print').classList.remove('hidden');
+  $('hsub').textContent=d.versionLabel||'';
+  if(d.title){$('htitle').textContent='משוב על '+d.title;document.title='משוב על '+d.title;}
+  if(d.feedbackEmail){$('fbLink').href='mailto:'+d.feedbackEmail+'?subject='+encodeURIComponent('משוב: '+(d.title||'מבדק'));$('fbLink').style.display='';}
+  window.scrollTo(0,0);
+}
+$('out').addEventListener('click',function(e){
+  var n=e.target.getAttribute&&e.target.getAttribute('data-q');
+  if(n)$('q-'+n).scrollIntoView({behavior:'smooth'});
+});
+$('print').addEventListener('click',function(){window.print();});
+function go(){
+  $('err').textContent='';$('go').disabled=true;$('go').textContent='טוען...';
+  function done(){$('go').disabled=false;$('go').textContent='צפייה במשוב';}
+  google.script.run.withSuccessHandler(function(d){done();if(d&&d.ok)render(d);else $('err').textContent=(d&&d.error)||'שגיאה';})
+   .withFailureHandler(function(){done();$('err').textContent='החיבור נכשל. אפשר לנסות שוב.';}).getFeedback($('code').value);
+}
+$('go').addEventListener('click',go);
+$('code').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
+})();
+</script>
+</body>
+</html>

@@ -38,3 +38,7 @@
 - `tools/test-kit.js` בודק את כל השרת מול גיליון מדומה: `node tools/test-kit.js`.
 - `tools/export-sample.js` מייצא את מבדק התא ל-`Sample.gs` ובודק שהפענוח מדויק.
 - פריסה לגיליון תבנית: `clasp create --type sheets`, ואז לשחזר את `appsscript.json` (clasp דורס אותו), `clasp push`.
+
+
+## דף המשוב
+`Result.html` נוצר אוטומטית מ-`Result.src.html` ומ-`Index.src.html`. עורכים את קובצי המקור ומריצים `node build.js`.

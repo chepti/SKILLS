@@ -399,8 +399,8 @@ function getFeedback(code) {
   if (code.length < 4) return { ok: false, error: 'נא להקליד את הקוד האישי.' };
   var res = table_('תוצאות').rows, row = null;
   for (var i = 0; i < res.length; i++) if (res[i][R.code - 1] === code) { row = res[i]; break; }
-  if (!row) return { ok: false, error: 'הקוד לא נמצא. בדקו שהקלדת נכון.' };
-  if (String(row[R.pub - 1]) !== 'כן') return { ok: false, error: 'המשוב עוד לא מוכן. נסו שוב אחרי שהמורה תפרסם.' };
+  if (!row) return { ok: false, error: 'הקוד לא נמצא. כדאי לבדוק את ההקלדה.' };
+  if (String(row[R.pub - 1]) !== 'כן') return { ok: false, error: 'המשוב עוד לא מוכן. אפשר לנסות שוב אחרי הפרסום.' };
   var sid = row[0], v = row[R.ver - 1], m = meta_(v), F = m.fields;
   var closed = {}, openRows = {};
   table_('תשובות סגורות').rows.forEach(function (r) { if (r[0] === sid) closed[r[3]] = r; });
@@ -409,11 +409,12 @@ function getFeedback(code) {
   m.questions.forEach(function (q) {
     var got = 0, max = 0, parts = [];
     q.fields.forEach(function (f) {
-      var fm = F[f], p = { label: fm.label, kind: fm.kind, max: fm.max };
+      var fm = F[f], p = { f: f, label: fm.label, kind: fm.kind, max: fm.max };
       if (fm.type === 'manual' || (fm.type === 'short' && openRows[f])) {
         var r = openRows[f] || [];
         p.kind = 'open';
         p.ans = r[O.ans - 1] || '(לא נענה)';
+        p.raw = r[O.ans - 1] || '';
         p.score = r[O.score - 1] === '' || r[O.score - 1] == null ? null : Number(r[O.score - 1]);
         p.feedback = r[O.fb - 1] || '';
         p.model = fm.model;
@@ -421,6 +422,7 @@ function getFeedback(code) {
       } else {
         var c = closed[f] || [];
         p.ans = display_(fm, c[4]);
+        p.raw = c[4] == null ? '' : String(c[4]);
         p.ok = c[5] === 1;
         p.score = Number(c[6]) || 0;
         p.correct = correctDisplay_(fm);
@@ -434,7 +436,8 @@ function getFeedback(code) {
   });
   return {
     ok: true, name: row[R.name - 1], version: v, total: Number(row[R.total - 1]) || 0, max: row[R.max - 1],
-    general: row[R.gen - 1] || '', items: items, feedbackEmail: getSetting_('אימייל למשוב'), title: getSetting_('שם המבדק')
+    general: row[R.gen - 1] || '', items: items, feedbackEmail: getSetting_('אימייל למשוב'), title: getSetting_('שם המבדק'),
+    exam: built_(v).exam, versionLabel: (versionInfo_(v) || {}).label || ''
   };
 }
 
