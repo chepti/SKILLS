@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<style>
+body{font-family:Rubik,Arial,sans-serif;margin:0;padding:18px;color:#222;background:#fff;font-size:13.5px}
+p{margin:0 0 10px;color:#555}
+textarea{width:100%;box-sizing:border-box;height:250px;padding:10px;border:1px solid #bbb;border-radius:10px;font:12.5px Consolas,monospace;direction:rtl}
+label{display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer}
+button{border:1.5px solid #d9d9e2;border-radius:999px;padding:9px 22px;font:inherit;font-weight:600;cursor:pointer;background:#fff;margin-top:10px;margin-inline-end:8px}
+button.go{background:#e8743b;border-color:#e8743b;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+#st{margin-top:12px;white-space:pre-wrap;line-height:1.6}
+.ok{color:#1b7a4b}.err{color:#b3261e}
+</style></head><body>
+<p>מדביקים כאן את מה שהבינה החזירה: כל הבלוק, כולל שורת הכותרות. אפשר להדביק גם כמה בלוקים.</p>
+<textarea id="tx" aria-label="השאלון להדבקה"></textarea>
+<label><input type="radio" name="m" value="all" checked> להחליף את כל השאלון (מוחק גם את שאלות הדוגמה)</label>
+<label><input type="radio" name="m" value="versions"> להחליף רק את הנוסחים שמופיעים בהדבקה</label>
+<label><input type="radio" name="m" value="append"> להוסיף בסוף השאלון</label>
+<button class="go" id="go">הכנסה לגיליון</button>
+<button id="undo">ביטול ההדבקה האחרונה</button>
+<div id="st"></div>
+<script>
+var $=function(i){return document.getElementById(i)};
+function say(t,c){var s=$('st');s.textContent=t;s.className=c||''}
+function fail(e){$('go').disabled=false;say(String(e.message||e),'err')}
+$('go').addEventListener('click',function(){
+  var mode=document.querySelector('input[name=m]:checked').value;
+  $('go').disabled=true;say('מכניסים...');
+  google.script.run.withFailureHandler(fail).withSuccessHandler(function(r){
+    $('go').disabled=false;
+    if(!r.ok){say(r.error,'err');return}
+    var t='נכנסו '+r.count+' שורות.'+(r.warning?' '+r.warning:'');
+    if(r.issues.length)t+='\n\nהערות לתיקון (אפשר להעתיק אותן לבינה ולבקש תיקון):\n'+r.issues.join('\n')+(r.more?'\nועוד '+r.more+' הערות.':'');
+    else t+=' השאלון תקין.';
+    t+='\n\nהתמונות מוסיפים בתפריט מבדק > הוספת תמונות.';
+    say(t,r.issues.length?'':'ok');
+  }).importContent($('tx').value,mode);
+});
+$('undo').addEventListener('click',function(){
+  say('מבטלים...');
+  google.script.run.withFailureHandler(fail).withSuccessHandler(function(r){say(r.ok?'השאלון חזר למצב הקודם.':r.error,r.ok?'ok':'err')}).undoImport();
+});
+</script></body></html>

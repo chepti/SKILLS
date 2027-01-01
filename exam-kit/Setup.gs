@@ -12,7 +12,7 @@ var VERSIONS_MARK = 'קוד נוסח';
 function getSetting_(label) {
   var sh = ss_().getSheetByName(SETTINGS_SHEET);
   if (!sh) return '';
-  var n = Math.min(sh.getLastRow(), 40);
+  var n = Math.min(sh.getLastRow(), 80);
   if (n < 1) return '';
   var vals = sh.getRange(1, 1, n, 2).getValues();
   for (var i = 0; i < vals.length; i++) {
@@ -22,18 +22,23 @@ function getSetting_(label) {
 }
 function setSetting_(label, value) {
   var sh = ss_().getSheetByName(SETTINGS_SHEET);
-  var n = Math.min(sh.getLastRow(), 40), vals = sh.getRange(1, 1, n, 2).getValues();
+  var n = Math.min(sh.getLastRow(), 80), vals = sh.getRange(1, 1, n, 2).getValues();
   for (var i = 0; i < vals.length; i++) if (String(vals[i][0]).trim() === label) { sh.getRange(i + 1, 2).setValue(value); return true; }
   return false;
 }
 
-/** מוסיף שורת הגדרה בסוף הלשונית אם אינה קיימת (בלי לשנות הגדרות קיימות). */
+/** מוסיף הגדרה חסרה בסוף אזור ההגדרות (מעל טבלת הנוסחים), בלי לשנות הגדרות קיימות. */
 function ensureSetting_(label, value, help) {
   var sh = ss_().getSheetByName(SETTINGS_SHEET);
   if (!sh) return;
-  var vals = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues();
-  for (var i = 0; i < vals.length; i++) if (String(vals[i][0]).trim() === label) return;
-  sh.getRange(sh.getLastRow() + 1, 1, 1, 3).setValues([[label, value, help]]);
+  var vals = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues(), end = 0;
+  for (var i = 0; i < vals.length; i++) {
+    var a = String(vals[i][0]).trim();
+    if (a === label) return;
+  }
+  while (end < vals.length && String(vals[end][0]).trim() && String(vals[end][0]).trim() !== VERSIONS_MARK) end++;
+  sh.insertRowAfter(end);
+  sh.getRange(end + 1, 1, 1, 3).setValues([[label, value, help]]);
 }
 
 /** טבלת הנוסחים: קוד | שם מוצג | קבוצה | קוד גישה */
@@ -50,10 +55,19 @@ function versions_() {
   return out.length ? out : [{ id: 'A', label: 'נוסח א', group: '1', code: '' }];
 }
 
+/**
+ * כתובת האתר נשמרת במאפייני הסקריפט, שאינם עוברים כשמעתיקים את הגיליון.
+ * התא בלשונית "הגדרות" הוא לתצוגה בלבד, כדי שעותק לא יציג כתובת של מבדק אחר.
+ */
+function siteUrl_() { return props_().getProperty('WEB_URL') || ''; }
 function touchUrl_() {
   try {
     var u = webUrl_();
-    if (u && getSetting_('כתובת האתר') !== u) setSetting_('כתובת האתר', u);
+    if (!u || !/\/exec$/.test(u)) return;
+    var changed = siteUrl_() !== u;
+    if (changed) props_().setProperty('WEB_URL', u);
+    if (getSetting_('כתובת האתר') !== u) setSetting_('כתובת האתר', u);
+    if (changed) refreshStart();
   } catch (e) { /* לא קריטי */ }
 }
 
@@ -102,8 +116,10 @@ function defaults_() { return typeof KIT_DEFAULTS !== 'undefined' ? KIT_DEFAULTS
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('מבדק')
     .addItem('1. התקנה ראשונה', 'setupAll')
+    .addItem('הדבקת שאלון מבינה מלאכותית', 'openImportDialog')
     .addItem('בדיקת תקינות השאלון', 'validateContentMenu')
-    .addItem('הוספת תמונה (ראשית ליחידה או איור)', 'openImageDialog')
+    .addItem('הוספת תמונות', 'openImageDialog')
+    .addItem('יצירת הקראה (Gemini)', 'ttsRunMenu')
     .addItem('הצגת קישורים וקודים', 'refreshStart')
     .addSeparator()
     .addItem('בדיקת חיבור ל-Gemini', 'testGemini')
@@ -111,6 +127,12 @@ function onOpen() {
     .addSeparator()
     .addItem('מחיקת נתוני כיתת הניסוי', 'clearTestData')
     .addToUi();
+}
+
+function setSettingList_(label, list) {
+  var sh = ss_().getSheetByName(SETTINGS_SHEET);
+  var vals = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+  for (var i = 0; i < vals.length; i++) if (String(vals[i][0]).trim() === label) sh.getRange(i + 1, 2).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(list, true).build());
 }
 
 function ensureSheet_(ss, name, head) {
@@ -179,12 +201,16 @@ function setupAll() {
   ensureSheet_(ss, 'תוצאות', ['מזהה', 'זמן הגשה', 'שם', 'כיתה', 'נוסח', 'משך (דקות)', 'ניקוד אוטומטי', 'ניקוד פתוחות', 'סה״כ', 'מתוך', 'דגלים', 'יציאות מהחלון', 'ניסיונות הדבקה', 'המבדק היה', 'אני אוהבת ש...', 'אשמח ש...', 'פעילות או ניסוי שאהבתי', 'קוד אישי', 'פורסם', 'משוב כללי לתלמיד', 'הוסרה']);
   ensureSheet_(ss, 'תשובות פתוחות', ['מזהה', 'שם', 'נוסח', 'שאלה', 'שדה', 'מקסימום', 'תשובה', 'ניקוד מורה', 'משוב לתלמיד', 'הצעת סוכן', 'נימוק הסוכן', 'תבחינים']);
   ensureSheet_(ss, 'תשובות סגורות', ['מזהה', 'שם', 'נוסח', 'שדה', 'תשובת התלמיד', 'נכון', 'ניקוד', 'מקסימום']);
-  ensureSheet_(ss, 'טיוטות', ['מזהה', 'שם', 'נוסח', 'עודכן', 'תשובות (JSON)']);
+  ensureSheet_(ss, 'טיוטות', DRAFT_HEAD);
   ensureSheet_(ss, 'דוח בדיקה', ['נוסח', 'הערה']);
   writeGuide_(ss);
   // הגדרות שנוספו אחרי שהגיליון כבר הותקן: מוסיפים בסוף, בלי לשנות דבר קיים
   ensureSetting_('אימייל למשוב', '', 'אופציונלי: אם מוזן, מוצג בתחתית דף התלמידים כפתור "שליחת משוב" לכתובת הזו');
   ensureSetting_('דגם גיבוי', 'gemini-2.5-flash', 'אם הדגם הראשי עמוס או לא זמין, המערכת תנסה את הדגם הזה (אפשר לרוקן כדי לבטל)');
+  ensureSetting_('דגש במשוב המסכם', 'בעיקר חוזקות', 'חוזקות בלבד, בעיקר חוזקות או מאוזן. קובע מה מופיע בסיכום שבסוף המשוב');
+  ensureSetting_('דגם הקראה', 'gemini-3.8-flash-tts', 'דגם Gemini ליצירת הקראה (תפריט מבדק > יצירת הקראה)');
+  ensureSetting_('קול הקראה', 'Kore', 'שם הקול. אחרי החלפה יש ליצור את ההקראה מחדש');
+  setSettingList_('דגש במשוב המסכם', ['חוזקות בלבד', 'בעיקר חוזקות', 'מאוזן']);
   var D2 = defaults_();
   Object.keys(D2.extra || {}).forEach(function (k) { ensureSetting_(k, D2.extra[k], ''); });
   ensureGroups_(ss, D2.groups || []);
@@ -224,7 +250,7 @@ function writeGuide_(ss) {
     [''],
     ['טיפים'],
     ['אחרי שינוי בשאלון: בתפריט מבדק > בדיקת תקינות השאלון. הבדיקה מדווחת על חסרים (תשובה נכונה, תבחינים, סך ניקוד 100).'],
-    ['הדרך הנוחה לכתוב שאלון: לתת לבינה מלאכותית (Gemini, Claude) את הסקיל "tnufa-exam-author", לתאר לה את הנושא והכיתה, ולהדביק את השורות שהיא מחזירה ממש בתא A2 של לשונית השאלון.'],
+    ['הדרך הנוחה לכתוב שאלון: לתת לבינה מלאכותית (Gemini, Claude) את הסקיל "tnufa-exam-author", לתאר לה את הנושא והכיתה, ואת מה שהיא מחזירה להדביק בתפריט מבדק > הדבקת שאלון מבינה מלאכותית.'],
     ['תוצאות ונתונים אישיים: הכול נשמר בגיליון הזה בחשבון שלך בלבד.']
   ];
   g.getRange(1, 1, L.length, 1).setValues(L);
@@ -238,8 +264,8 @@ function refreshStart() {
   var ss = ss_(), sh = ss.getSheetByName('התחלה');
   if (!sh) sh = ss.insertSheet('התחלה', 0);
   sh.clear();
-  // הכתובת השמורה קודמת: מתוך הגיליון getUrl עלול להחזיר כתובת פיתוח (/dev) שלא נפתחת לאחרים
-  var url = getSetting_('כתובת האתר') || webUrl_();
+  var url = siteUrl_();
+  if (!url && getSetting_('כתובת האתר')) setSetting_('כתובת האתר', '');
   var key = props_().getProperty('ADMIN_KEY') || '(עוד לא הותקן)';
   GROUPS_MEMO_ = null;
   var L = [
@@ -247,14 +273,14 @@ function refreshStart() {
     [''],
     ['שלבים'],
     ['1. הועתק הגיליון הזה: הסקריפט והלשוניות כבר בפנים. בתפריט "מבדק" לבחור "התקנה ראשונה" (אישור הרשאות חד-פעמי).'],
-    ['2. תוכן המבדק: בלשונית "שאלון". אפשר לכתוב ידנית לפי הלשונית "מדריך", או לתת לבינה מלאכותית את הסקיל tnufa-exam-author ולהדביק את מה שהיא מחזירה. אחר כך: מבדק > בדיקת תקינות השאלון.'],
+    ['2. תוכן המבדק: בלשונית "שאלון". אפשר לכתוב ידנית לפי הלשונית "מדריך", או לתת לבינה מלאכותית את הסקיל tnufa-exam-author ולהדביק את מה שהיא מחזירה בתפריט מבדק > הדבקת שאלון. אחר כך: מבדק > הוספת תמונות, ואם רוצים גם יצירת הקראה.'],
     ['3. פריסה: תוספות > Apps Script > פריסה > פריסה חדשה > סוג: אפליקציית אינטרנט > הפעלה בתור: אני > גישה: כל אחד > פריסה. אחרי הכניסה הראשונה לכתובת, היא מופיעה גם כאן ובהגדרות.'],
     ['4. בדיקה: בלשונית "הגדרות" להדביק מפתח API מ-Google AI Studio בתא הצהוב. בתפריט: בדיקת חיבור ל-Gemini. בלוח המורה: כפתור "הצעות ניקוד מ-Gemini".'],
     [''],
     ['קישורים'],
-    ['כתובת לתלמידים', url || '(אחרי הפריסה)'],
-    ['לוח המורה', url ? url + '?page=teacher&key=' + key : '(אחרי הפריסה)'],
-    ['משוב לתלמידים (קוד אישי)', url ? url + '?page=result' : '(אחרי הפריסה)'],
+    ['כתובת לתלמידים', url || '(אחרי הפריסה: לפתוח פעם אחת את כתובת האתר)'],
+    ['לוח המורה', url ? url + '?page=teacher&key=' + key : '(אחרי הפריסה: לפתוח פעם אחת את כתובת האתר)'],
+    ['משוב לתלמידים (קוד אישי)', url ? url + '?page=result' : '(אחרי הפריסה: לפתוח פעם אחת את כתובת האתר)'],
     ['מפתח מורה (אל תשתפו)', key],
     [''],
     ['פרטיות'],
@@ -271,7 +297,7 @@ function refreshStart() {
   if (gs.length) {
     var at = vals.length + 2;
     sh.getRange(at, 1, 1, 2).setValues([['לוח אישי לכל מורה (רואים רק את הקבוצה שלה)', 'לשלוח לכל מורה את השורה שלה בלבד']]).setFontWeight('bold');
-    sh.getRange(at + 1, 1, gs.length, 2).setValues(gs.map(function (g) { return [g.name + (g.teacher ? ' · ' + g.teacher : ''), url ? url + '?page=teacher&key=' + g.key : '(אחרי הפריסה)']; }));
+    sh.getRange(at + 1, 1, gs.length, 2).setValues(gs.map(function (g) { return [g.name + (g.teacher ? ' · ' + g.teacher : ''), url ? url + '?page=teacher&key=' + g.key : '(אחרי הפריסה: לפתוח פעם אחת את כתובת האתר)']; }));
     sh.getRange(at + 1, 1, gs.length, 2).setWrap(true);
   }
 }
@@ -304,6 +330,7 @@ function clearTestData() {
     var v = res.getRange(2, 1, n, R.cls).getValues();
     for (var i = v.length - 1; i >= 0; i--) if (String(v[i][R.cls - 1]) === tc) { ids[v[i][0]] = true; res.deleteRow(i + 2); }
   }
+  draftRows_(draftSheet_()).forEach(function (d) { if (String(d[D.cls - 1]) === tc) ids[d[D.sid - 1]] = true; });
   ['תשובות פתוחות', 'תשובות סגורות', 'טיוטות'].forEach(function (nm) {
     var sh = ss.getSheetByName(nm), m = sh.getLastRow() - 1;
     if (m < 1) return;

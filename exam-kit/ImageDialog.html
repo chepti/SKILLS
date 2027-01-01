@@ -1,54 +1,77 @@
 <!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <style>
-body{font-family:Rubik,Arial,sans-serif;margin:0;padding:18px;color:#222;background:#fff}
-h3{margin:0 0 6px;font-size:17px}
-p{margin:4px 0 12px;color:#555;font-size:13px}
-label{display:block;font-weight:600;margin:12px 0 4px;font-size:13px}
-select,input[type=file]{width:100%;box-sizing:border-box;padding:8px;border:1px solid #bbb;border-radius:10px;font-size:13px;background:#fff}
-button{border:0;border-radius:999px;padding:10px 22px;font-size:14px;font-weight:600;cursor:pointer;background:#e8743b;color:#fff;margin-top:14px}
+body{font-family:Rubik,Arial,sans-serif;margin:0;padding:18px;color:#222;background:#fff;font-size:13.5px}
+p{margin:0 0 10px;color:#555}
+.drop{display:block;border:2px dashed #b9b9c6;border-radius:14px;padding:20px;text-align:center;cursor:pointer;color:#3d3a8c;font-weight:600}
+.drop.over{background:#f0efff;border-color:#3d3a8c}
+.row{display:flex;gap:10px;align-items:center;margin-top:10px}
+.row img{width:96px;height:62px;object-fit:cover;border-radius:10px;border:1px solid #ddd;flex:none}
+.row select{flex:1;min-width:0;padding:8px;border:1px solid #bbb;border-radius:10px;font:inherit;background:#fff}
+.row span{flex:none;width:52px;font-size:12px}
+button{border:0;border-radius:999px;padding:10px 24px;font:inherit;font-weight:600;cursor:pointer;background:#e8743b;color:#fff;margin-top:14px}
 button:disabled{opacity:.5;cursor:default}
-#prev{margin-top:12px;max-width:100%;max-height:200px;border-radius:12px;display:none;border:1px solid #ddd}
-#st{margin-top:10px;font-size:13px;min-height:18px}
+#st{margin-top:10px;min-height:18px}
 .ok{color:#1b7a4b}.err{color:#b3261e}
 </style></head><body>
-<h3>הוספת תמונה</h3>
-<p>בחרו איפה התמונה תופיע, ואת הקובץ מהמחשב (jpg, png או webp). התמונה מוקטנת אוטומטית.</p>
-<label for="tg">איפה?</label>
-<select id="tg"><option>טוען...</option></select>
-<label for="fl">קובץ</label>
-<input id="fl" type="file" accept="image/jpeg,image/png,image/webp">
-<img id="prev" alt="תצוגה מקדימה">
-<div><button id="go" disabled>העלאה</button></div>
+<p>אפשר לבחור או לגרור כמה תמונות יחד (jpg, png או webp), ואז לקבוע לכל אחת איפה תופיע.</p>
+<label class="drop" id="drop">לבחירת תמונות, או לגרירה לכאן
+<input id="fl" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+<div id="list"></div>
+<button id="go" disabled>העלאת הכול</button>
 <div id="st"></div>
 <script>
-var data=null,$=function(i){return document.getElementById(i)};
+var targets=null,items=[],$=function(i){return document.getElementById(i)};
 function setSt(t,c){var s=$('st');s.textContent=t;s.className=c||''}
 google.script.run.withSuccessHandler(function(list){
-  var s=$('tg');s.innerHTML='';
-  if(!list.length){s.innerHTML='<option value="">אין יחידות או איורים בלשונית השאלון</option>';return}
-  list.forEach(function(t){var o=document.createElement('option');o.value=t.row;o.textContent=(t.has?'✓ ':'')+t.label;s.appendChild(o)});
+  targets=list;items.forEach(addRow);
+  if(!list.length)setSt('אין יחידות או איורים בלשונית השאלון.','err');
 }).withFailureHandler(function(e){setSt(String(e.message||e),'err')}).imageTargets();
-$('fl').addEventListener('change',function(){
-  var f=this.files[0];data=null;$('go').disabled=true;$('prev').style.display='none';
-  if(!f)return;
-  var img=new Image(),url=URL.createObjectURL(f);
-  img.onload=function(){
-    var max=900,w=img.width,h=img.height,k=Math.min(1,max/Math.max(w,h));
-    var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
-    var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
-    data=c.toDataURL('image/jpeg',0.82);$('prev').src=data;$('prev').style.display='block';$('go').disabled=false;setSt('');URL.revokeObjectURL(url);
-  };
-  img.onerror=function(){setSt('לא הצלחתי לקרוא את הקובץ כתמונה.','err')};
-  img.src=url;
-});
+/* ברירת מחדל: לפי סדר הבחירה, אל המקומות שעדיין אין בהם תמונה */
+function nextFree(){
+  var used={};items.forEach(function(x){if(x.sel)used[x.sel.value]=1});
+  var free=targets.filter(function(t){return !t.has&&!used[t.row]})[0];
+  return free?String(free.row):'';
+}
+function addRow(it){
+  if(!targets||it.sel)return;
+  var row=document.createElement('div');row.className='row';
+  var img=document.createElement('img');img.src=it.data;img.alt=it.name;
+  var s=document.createElement('select');s.setAttribute('aria-label','מקום התמונה '+it.name);
+  var none=document.createElement('option');none.value='';none.textContent='לא להעלות';s.appendChild(none);
+  targets.forEach(function(t){var o=document.createElement('option');o.value=t.row;o.textContent=(t.has?'✓ ':'')+t.label;s.appendChild(o)});
+  s.value=nextFree();it.sel=s;
+  var st=document.createElement('span');it.st=st;
+  row.appendChild(img);row.appendChild(s);row.appendChild(st);$('list').appendChild(row);
+  $('go').disabled=false;
+}
+function read(files){
+  Array.prototype.slice.call(files).sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true})}).reduce(function(p,f){
+    return p.then(function(){return new Promise(function(done){
+      var img=new Image(),url=URL.createObjectURL(f);
+      img.onload=function(){
+        var max=900,w=img.width,h=img.height,k=Math.min(1,max/Math.max(w,h));
+        var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+        var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+        var it={name:f.name,data:c.toDataURL('image/jpeg',0.82)};items.push(it);addRow(it);URL.revokeObjectURL(url);done();
+      };
+      img.onerror=function(){setSt('לא הצלחתי לקרוא את הקובץ '+f.name+'.','err');done()};
+      img.src=url;
+    })});
+  },Promise.resolve());
+}
+$('fl').addEventListener('change',function(){read(this.files);this.value=''});
+['dragover','dragleave','drop'].forEach(function(n){$('drop').addEventListener(n,function(e){e.preventDefault();this.classList.toggle('over',n==='dragover');if(n==='drop')read(e.dataTransfer.files)})});
 $('go').addEventListener('click',function(){
-  var row=Number($('tg').value);if(!row||!data)return;
-  $('go').disabled=true;setSt('מעלה...');
-  google.script.run.withSuccessHandler(function(){
-    setSt('התמונה נשמרה. אפשר לבחור מקום נוסף.','ok');
-    var o=$('tg').selectedOptions[0];if(o&&o.textContent.indexOf('✓')!==0)o.textContent='✓ '+o.textContent;
-    $('fl').value='';data=null;$('prev').style.display='none';
-  }).withFailureHandler(function(e){setSt(String(e.message||e),'err');$('go').disabled=false}).saveImage(row,data);
+  var queue=items.filter(function(x){return x.sel&&x.sel.value&&!x.done});
+  if(!queue.length){setSt('לא נבחרו מקומות לתמונות.','err');return}
+  $('go').disabled=true;var i=0;
+  (function next(){
+    if(i>=queue.length){setSt('הועלו '+queue.length+' תמונות.','ok');$('go').disabled=false;return}
+    var it=queue[i++];it.st.textContent='מעלה';setSt('מעלים '+i+' מתוך '+queue.length+'...');
+    google.script.run.withSuccessHandler(function(){it.done=true;it.st.textContent='נשמרה';it.st.className='ok';it.sel.disabled=true;next()})
+      .withFailureHandler(function(e){it.st.textContent='נכשל';it.st.className='err';setSt(String(e.message||e),'err');$('go').disabled=false})
+      .saveImage(Number(it.sel.value),it.data);
+  })();
 });
 </script></body></html>

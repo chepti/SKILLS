@@ -43,7 +43,16 @@ table.cells td.c{vertical-align:middle;}
 .chip.ok{background:#e9f7ef;color:#14633c;} .chip.bad{background:#fdecea;color:var(--bad);text-decoration:line-through;}
 .chip.right{background:#fff;border:2px solid #9ed3b4;color:#14633c;}
 .rad{cursor:default;} .rad.right{border:3px solid var(--ok);} .rad.sel.right{background:var(--ok);} .rad.sel.wrongsel{background:var(--bad);border-color:var(--bad);}
-@media print{.entry,.map,.legend,#print{display:none!important;} .q{break-inside:avoid;} details>*{display:block;}}
+.closing{margin-top:64px;border-top:3px solid var(--orange);padding-top:10px;}
+.closing h2{color:var(--accent);margin:8px 0;} .closing h3{margin:0 0 4px;font-size:18px;} .closing ul{margin:0;padding-inline-start:22px;}
+.good2,.grow,.bars{margin-top:14px;padding:16px 20px;border-radius:16px;}
+.good2{background:#e9f7ef;border:2px solid #bfe5cf;} .grow{background:#fff6ee;border:2px solid #f6d3bb;} .bars{background:var(--soft);}
+.bar2{display:grid;grid-template-columns:minmax(110px,200px) 1fr 52px;gap:12px;align-items:center;font-size:15px;margin:6px 0;}
+.bar2 i{height:12px;border-radius:99px;background:#fff;overflow:hidden;} .bar2 b{display:block;height:100%;background:var(--accent);border-radius:99px;}
+.cert{margin:44px 0 18px;text-align:center;border:6px double #c99a2e;border-radius:18px;padding:30px 24px;background:#fffdf6;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.cert .ct{font-size:34px;font-weight:700;color:var(--accent);margin-top:6px;} .cert .cn{font-size:27px;font-weight:700;color:#a84d17;}
+.cert .cs{margin-top:14px;font-weight:700;} .cert ul{list-style:none;padding:0;margin:4px 0 0;font-weight:400;} .cert .cd{margin-top:18px;color:var(--ink-3);font-size:14px;}
+@media print{body.certonly header,body.certonly footer,body.certonly #out>:not(.cert){display:none!important;} .cert{break-inside:avoid;} #certbtn{display:none;}.entry,.map,.legend,#print{display:none!important;} .q{break-inside:avoid;} details>*{display:block;}}
 </style>
 </head>
 <body>
@@ -136,6 +145,30 @@ function question(it,score,own){
   function box(t,a){return a.length?'<details'+(score.got<score.max?' open':'')+'><summary>'+t+'</summary>'+a.map(function(x){return '<div>'+esc(x)+'</div>';}).join('')+'</details>':'';}
   return h+box('הסבר',explain)+box('תשובה לדוגמה',MODEL)+'</div></div>';
 }
+var AWARD='<svg viewBox="0 0 120 120" width="104" height="104" aria-hidden="true"><path d="M44 74 34 112l17-9 9 13 8-40z" fill="#3d3a8c" stroke="#2a2766" stroke-width="2.5" stroke-linejoin="round"/><path d="M76 74l10 38-17-9-9 13-8-40z" fill="#5a56c4" stroke="#2a2766" stroke-width="2.5" stroke-linejoin="round"/><circle cx="60" cy="48" r="40" fill="#f6c24a" stroke="#b47a00" stroke-width="3"/><circle cx="60" cy="48" r="29" fill="#ffe29a" stroke="#b47a00" stroke-width="2"/><path d="m60 29 5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L60 57.7l-11.2 5.9 2.1-12.5-9.1-8.9 12.6-1.8z" fill="#e8743b" stroke="#a84d17" stroke-width="2" stroke-linejoin="round"/></svg>';
+function summaryHTML(d){
+  var s=d.summary;if(!s)return '';
+  var mode=d.emphasis,all=s.abilities.length?s.abilities:s.units;
+  var strong=all.filter(function(x){return x.pct>=75;});
+  var best=strong.length?strong:all.filter(function(x){return x.pct>0;}).slice(0,1);
+  var weak=all.filter(function(x){return x.pct<(mode==='מאוזן'?75:60)&&best.indexOf(x)<0;}).reverse();
+  if(mode!=='מאוזן')weak=weak.slice(0,2);
+  if(mode==='חוזקות בלבד')weak=[];
+  var units=s.units.filter(function(x){return x.pct>=75;});
+  function li(a){return '<ul>'+a.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>';}
+  var good=best.map(function(x){return x.name+(strong.length?'':' (התחום החזק ביותר במבדק הזה)');})
+    .concat(units.map(function(x){return 'היחידה "'+x.name+'"';}),s.traits);
+  var h='<section class="closing"><h2>סיכום המשוב</h2>';
+  if(good.length)h+='<div class="good2"><h3>החוזקות שלי</h3>'+li(good)+'</div>';
+  if(weak.length)h+='<div class="grow"><h3>כדאי לחזק</h3>'+li(weak.map(function(x){return x.name;}))+'</div>';
+  if(mode==='מאוזן'&&all.length)h+='<div class="bars"><h3>תמונה לפי תחומים</h3>'+all.map(function(x){return '<div class="bar2"><span>'+esc(x.name)+'</span><i><b style="width:'+x.pct+'%"></b></i><span>'+x.pct+'%</span></div>';}).join('')+'</div>';
+  h+='</section>';
+  var cert=best.map(function(x){return x.name;}).slice(0,3).concat(s.traits).slice(0,4);
+  h+='<section class="cert">'+AWARD+'<div class="ct">תעודת הערכה</div><div class="cn">'+esc(d.name)+'</div><div>על ההשתתפות ב'+esc(d.title||'מבדק')+'</div>'+
+    (cert.length?'<div class="cs">בלטו במיוחד:'+li(cert)+'</div>':'')+'<div class="cd">'+esc(d.date)+'</div></section>'+
+    '<div style="text-align:center"><button type="button" class="pill go" id="certbtn">הדפסת התעודה</button></div>';
+  return h;
+}
 function render(d){
   var ex=d.exam,byN={};P={};
   d.items.forEach(function(q){byN[q.n]=q;q.parts.forEach(function(p){P[p.f]=p;});});
@@ -161,7 +194,9 @@ function render(d){
     });
     h+=rClose()+own+'</section>';
   });
-  $('out').innerHTML=h;$('form').classList.add('hidden');$('print').classList.remove('hidden');
+  h+=summaryHTML(d);
+  $('out').innerHTML=h;
+  if($('certbtn'))$('certbtn').addEventListener('click',function(){document.body.classList.add('certonly');window.print();setTimeout(function(){document.body.classList.remove('certonly');},500);});$('form').classList.add('hidden');$('print').classList.remove('hidden');
   $('hsub').textContent=d.versionLabel||'';
   if(d.title){$('htitle').textContent='משוב על '+d.title;document.title='משוב על '+d.title;}
   if(d.feedbackEmail){$('fbLink').href='mailto:'+d.feedbackEmail+'?subject='+encodeURIComponent('משוב: '+(d.title||'מבדק'));$('fbLink').style.display='';}

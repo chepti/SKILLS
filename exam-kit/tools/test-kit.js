@@ -15,6 +15,9 @@ function makeSheet(name) {
   sh.getMaxRows = () => Math.max(sh.rows.length, 100);
   sh.appendRow = a => { sh.rows.push(a.slice()); return psh; };
   sh.deleteRow = i => { sh.rows.splice(i - 1, 1); };
+  sh.insertRowAfter = i => { sh.rows.splice(i, 0, []); };
+  sh.clearContents = () => { sh.rows.length = 0; };
+  sh.hideSheet = () => {};
   sh.getRange = (r, c, nr, nc) => {
     nr = nr || 1; nc = nc || 1;
     const rg = {
@@ -47,15 +50,15 @@ const ctx = {
   console, Date, Math, JSON, Object, Array, String, Number, encodeURIComponent, isNaN, parseInt, parseFloat, RegExp, Error,
   PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
   SpreadsheetApp: { getActiveSpreadsheet: () => ss, openById: () => ss, getUi: () => ui, newDataValidation: () => permissive({ requireValueInList: () => permissive({ build: () => ({}) }) }) },
-  LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-  Utilities: { getUuid: () => crypto.randomUUID(), sleep: () => {}, base64Decode: s => Buffer.from(s, 'base64'), base64Encode: b => Buffer.from(b).toString('base64'), newBlob: (bytes, type, name) => ({ bytes, type, name }) },
+  LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
+  Utilities: { getUuid: () => crypto.randomUUID(), DigestAlgorithm: {}, Charset: {}, computeDigest: (a, s) => [...crypto.createHash('md5').update(s).digest()].map(b => (b << 24) >> 24), formatDate: () => '01.01.2027', sleep: () => {}, base64Decode: s => Buffer.from(s, 'base64'), base64Encode: b => Buffer.from(b).toString('base64'), newBlob: (bytes, type, name) => ({ bytes, type, name, getBytes: () => bytes, getContentType: () => type }) },
   DriveApp: (() => { const files = {}; return { createFolder: () => ({ getId: () => 'FOLDER1', createFile: blob => { const id = 'F' + Object.keys(files).length; files[id] = blob; return { getId: () => id }; } }), getFolderById: () => ({ getId: () => 'FOLDER1', createFile: blob => { const id = 'F' + Object.keys(files).length; files[id] = blob; return { getId: () => id }; } }), getFileById: id => { if (!files[id]) throw new Error('nf'); return { getBlob: () => ({ getContentType: () => files[id].type, getBytes: () => files[id].bytes }) }; } }; })(),
   ScriptApp: { getService: () => ({ getUrl: () => 'https://script.example/exec' }) },
   UrlFetchApp: { fetch: (url, o) => { fetchLog.push({ url, o }); if (/\/models\?/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ models: [{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-3.8-flash', supportedGenerationMethods: ['generateContent'] }, { name: 'models/gemini-3.8-flash-lite', supportedGenerationMethods: ['generateContent'] }] }) }; if (global.__failFn) { const c = global.__failFn(url); if (c) return { getResponseCode: () => c, getContentText: () => JSON.stringify({ error: { message: 'simulated ' + c } }) }; } const body = JSON.parse(o.payload); const userTxt = body.contents[0].parts[0].text; const arr = JSON.parse(userTxt.slice(userTxt.lastIndexOf('(JSON):\n') + 8)); const out = arr.map(x => ({ id: x.id, score: 7, note: 'הסברת נכון. כדאי להוסיף פרט.' })); return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(out) }] } }] }) }; } },
   ContentService: {}, HtmlService: {},
 };
 vm.createContext(ctx);
-['Content.gs', 'Images.gs', 'Code.gs', 'Setup.gs', 'Sample.gs'].forEach(f => vm.runInContext(fs.readFileSync(path.join(kit, f), 'utf8'), ctx, { filename: f }));
+['Content.gs', 'Images.gs', 'Code.gs', 'Setup.gs', 'Sample.gs', 'Import.gs', 'Tts.gs'].forEach(f => vm.runInContext(fs.readFileSync(path.join(kit, f), 'utf8'), ctx, { filename: f }));
 const call = (src) => vm.runInContext(src, ctx);
 
 let bad = 0;
@@ -159,5 +162,41 @@ sheets['שאלון'].rows.pop(); sheets['שאלון'].rows[tg[0].row - 1][10] = 
 call(`tPublish('${props.ADMIN_KEY}',['S1'],true,null)`);
 const fb = call(`getFeedback('${r1.code}')`);
 ok(fb.ok && fb.items.length === 14 && fb.items.every(i => i.parts.length > 0), 'getFeedback החזיר ' + (fb.items || []).length + ' שאלות');
+
+// ---------- קוד אישי בכניסה והמשך מבדק ----------
+const st = { sid: 'N1', name: 'דנה כ', cls: 'ח2', version: 'A', startedAt: Date.now(), answers: {}, keys: {}, lens: {}, events: {}, fb: {} };
+ctx.__st = st;
+const s1 = call('startExam(__st)');
+ok(s1.ok && s1.pcode.length === 6, 'startExam נותן קוד אישי');
+ctx.__st2 = Object.assign({}, st, { sid: 'N2' });
+ok(call('startExam(__st2)').exists === true, 'אותו שם וכיתה: לא נפתח מבדק שני');
+ctx.__st3 = Object.assign({}, st, { answers: { q2: 'b' }, cur: 2 });
+call('saveDraft(__st3)');
+const rs = call(`resumeExam({name:'דנה כ',cls:'ח2',pcode:'${s1.pcode.toLowerCase()}'})`);
+ok(rs.ok && rs.state.answers.q2 === 'b' && rs.state.sid === 'N1' && rs.state.cur === 2, 'resumeExam מחזיר את התשובות ואת המקום');
+ok(!call("resumeExam({name:'דנה כ',cls:'ח2',pcode:'AAAAAA'})").ok, 'קוד שגוי נדחה');
+ok(call('submitExam(__st3)').code === s1.pcode, 'קוד המשוב זהה לקוד הכניסה');
+// ---------- סיכום ----------
+call(`tPublish('${props.ADMIN_KEY}',['N1'],true,null)`);
+const f2 = call(`getFeedback('${s1.pcode}')`);
+ok(f2.summary.abilities.length > 1 && f2.emphasis === 'בעיקר חוזקות', 'סיכום לפי יכולות: ' + f2.summary.abilities.map(a => a.name).join(', '));
+// ---------- הדבקת שאלון ----------
+const csv = '```csv\nנוסח,סוג,מספר,טקסט,פרטים,ניקוד,תבחינים,תשובה לדוגמה,הסבר\nא,יחידה,1,"יחידה, עם פסיק",,,,,\nא,שאלה סגורה,1,מה?,*כן | לא | אולי,50,,,כי\nא,שאלה פתוחה,2,"למה?",,50,"תבחין",דוגמה,\n```';
+ctx.__csv = csv;
+const pp = call('parsePasted_(__csv)');
+ok(pp.rows.length === 3 && pp.rows[0][0] === 'A' && pp.rows[0][3] === 'יחידה, עם פסיק' && pp.rows[1][1] === 'שאלה' && pp.rows[1][4].startsWith('בחירה:') && pp.rows[2][4] === 'פתוחה: שורות=4', 'CSV עם שמות חופשיים מתוקן');
+const imp = call("importContent(__csv,'all')");
+ok(imp.ok && !imp.issues.length, 'importContent: ' + JSON.stringify(imp.issues));
+call('undoImport()');
+ok(call("parseContent_(ss_().getSheetByName('שאלון').getDataRange().getValues(),'A')").exam.units.length === 3, 'ביטול הדבקה מחזיר את השאלון');
+// ---------- הקראה ----------
+ctx.UrlFetchApp.fetch = () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'audio/L16;rate=24000', data: Buffer.alloc(400).toString('base64') } }] } }] }) });
+const tts = call('generateSpeech_(100000)');
+ok(tts.made > 20 && !tts.left, 'נוצרו ' + tts.made + ' קטעי הקראה');
+const ex2 = call("getExam('A')");
+const q2 = ex2.units[0].items.find(i => i.t === 'q' && i.n === 2);
+ok(q2.tts && q2.blocks[0].fixed && call(`getAudio('${q2.tts}')`).startsWith('data:audio/wav'), 'שאלה עם הקראה: קטע נטען וסדר קבוע');
+ok(call("getAudio('nope')") === '', 'מזהה לא מוכר לא מחזיר קובץ');
+
 console.log(bad ? '\nנכשלו ' + bad + ' בדיקות' : '\nכל הבדיקות עברו');
 process.exit(bad ? 1 : 0);

@@ -153,6 +153,11 @@ footer a{text-decoration:none;font-weight:700;}
 .starthero .tx{flex:1 1 320px;} .starthero .im{flex:0 1 300px;}
 .starthero .im img{width:100%;height:auto;border-radius:22px;border:3px solid #ffe2c9;}
 @media (max-width:560px){ .stn .lbl{font-size:11.5px;} .stn .dotc{width:34px;height:34px;} .stn::before,.stn::after{top:14px;} .hero .cap b{font-size:19px;} body{font-size:17px;} .q{gap:12px;} .qn{min-width:36px;height:36px;font-size:17px;} .intro h2{font-size:25px;} .unit h3{font-size:22px;} }
+.spk{float:left;width:38px;height:38px;margin:0 10px 4px 0;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--accent);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-size:18px;}
+.spk:hover{border-color:var(--accent);} .spk.on{background:var(--accent);border-color:var(--accent);color:#fff;} .spk.wait{opacity:.45;}
+.mycodechip{font-size:14px;color:var(--ink-3);} .mycodechip b{direction:ltr;display:inline-block;letter-spacing:2px;color:var(--accent);}
+.bigcode{font-size:38px;font-weight:700;letter-spacing:6px;color:var(--accent);direction:ltr;text-align:center;margin:6px 0 12px;}
+input.code{direction:ltr;text-align:center;letter-spacing:4px;text-transform:uppercase;max-width:240px;}
 /* רקע לדף הפתיחה: התמונה נראית למעלה ובצדדים, והטקסט על כרטיס לבן */
 body.cover::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--coverimg) center top/cover no-repeat;}
 body.cover #s-start{margin:min(24vw,250px) 0 28px;padding:4px 28px 8px;background:rgba(255,255,255,.95);border-radius:22px;box-shadow:0 14px 40px rgba(40,30,60,.22);}
@@ -167,6 +172,7 @@ body.cover footer{background:#fff;}
   <div class="wrap">
     <h1 id="exTitle">מבדק</h1>
     <span class="sub" id="hsub"></span>
+    <span class="mycodechip" id="mychip" style="display:none">הקוד שלי: <b></b></span>
     <button type="button" class="pill spacer" id="refbtn" style="display:none;font-size:14.5px;padding:2px 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span id="reflabel"></span></button>
     <span class="timer spacer" id="timer" title="הזמן שעבר מתחילת המבדק"></span>
   </div>
@@ -195,9 +201,11 @@ body.cover footer{background:#fff;}
     </ul>
   </div>
   <div class="form" id="resumebox" style="display:none">
-    <p style="margin:0 0 10px">נמצא מבדק שהתחיל ולא הוגש.</p>
+    <p style="margin:0 0 10px">במחשב הזה יש מבדק שהתחיל ולא הוגש. להמשך, מקלידים את הקוד האישי שקיבלתם בכניסה.</p>
+    <div id="rcoderow"><input class="txt code" id="rcode" type="text" autocomplete="off" maxlength="8" aria-label="קוד אישי"></div>
+    <p class="err" id="rerr" role="alert"></p>
     <button type="button" class="pill go" id="resume">המשך המבדק</button>
-    <button type="button" class="pill" id="fresh">התחלה מחדש</button>
+    <button type="button" class="pill" id="fresh">זה לא המבדק שלי</button>
   </div>
   <div class="form" id="startform">
     <label class="t" for="nm">שם פרטי ואות (או שתיים) משם המשפחה</label>
@@ -221,6 +229,12 @@ body.cover footer{background:#fff;}
     <div id="moedrow" style="display:none;margin-top:8px">
       <label class="t" for="moed">קוד גישה לנוסח</label>
       <input class="txt" id="moed" type="text" autocomplete="off" maxlength="12" inputmode="numeric" style="max-width:240px;direction:ltr;text-align:center;letter-spacing:3px">
+    </div>
+    <div id="controw" style="display:none;margin-top:14px">
+      <label class="t" for="ccode">יש כבר מבדק פתוח בשם הזה. אם הוא שלכם, מקלידים את הקוד האישי שקיבלתם בכניסה</label>
+      <input class="txt code" id="ccode" type="text" autocomplete="off" maxlength="8">
+      <button type="button" class="pill go" id="cont">המשך המבדק</button>
+      <p class="hint">אם זה לא המבדק שלכם, הוסיפו לשם אות נוספת משם המשפחה ולחצו שוב על "התחלת המבדק". מי שאיבדו את הקוד מבקשים אותו מהמורה.</p>
     </div>
     <p class="err" id="err" role="alert"></p>
     <button type="button" class="pill go" id="go">התחלת המבדק</button>
@@ -262,7 +276,7 @@ body.cover footer{background:#fff;}
     <p>התשובות נקלטו. תודה!</p>
     <p style="margin-top:26px">הקוד האישי לצפייה במשוב:</p>
     <p style="font-size:38px;font-weight:700;letter-spacing:6px;color:var(--accent);direction:ltr;margin:4px 0" id="mycode"></p>
-    <p class="hint">חשוב לצלם או לרשום את הקוד. אחרי שהמורה תבדוק ותפרסם, אפשר להיכנס עם הקוד ולקרוא משוב מפורט.</p>
+    <p class="hint">זה אותו קוד שקיבלתם בכניסה. חשוב לשמור אותו. אחרי שהמורה תבדוק ותפרסם, אפשר להיכנס עם הקוד ולקרוא משוב מפורט.</p>
     <p id="reslink" class="hint"></p>
   </div>
 </section>
@@ -274,6 +288,15 @@ body.cover footer{background:#fff;}
     <p id="mtext"></p>
     <button type="button" class="pill go" id="myes">כן, להגיש</button>
     <button type="button" class="pill" id="mno">חזרה למבדק</button>
+  </div>
+</div>
+
+<div class="modal" id="codemodal" role="dialog" aria-modal="true" aria-labelledby="cmtitle">
+  <div class="box">
+    <p id="cmtitle" style="font-weight:700;margin-bottom:4px">הקוד האישי שלי</p>
+    <div class="bigcode" id="cmcode"></div>
+    <p>כדאי להעתיק אותו עכשיו לדף או לצלם. אם המבדק ייקטע, ממשיכים איתו, ובסוף נכנסים איתו למשוב.</p>
+    <button type="button" class="pill go" id="cmok">העתקתי, מתחילים</button>
   </div>
 </div>
 
@@ -341,6 +364,27 @@ function lineSVG(g){
   return s+'</svg>';
 }
 
+/* ---------- הקראה ---------- */
+var ICO_SPK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
+var ICO_STOP='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+var clips={},player=null,playing=null;
+function speaker(id){return id?'<button type="button" class="spk" data-tts="'+id+'" title="הקראה" aria-label="הקראה">'+ICO_SPK+'</button>':'';}
+function stopSound(){if(player){player.pause();player=null;}if(playing){playing.innerHTML=ICO_SPK;playing.classList.remove('on','wait');playing=null;}}
+function playClip(btn){
+  var id=btn.getAttribute('data-tts'),same=playing===btn;
+  stopSound();if(same)return;
+  playing=btn;
+  function start(src){
+    if(playing!==btn)return;
+    btn.classList.remove('wait');btn.innerHTML=ICO_STOP;btn.classList.add('on');
+    player=new Audio(src);player.onended=stopSound;player.play()['catch'](stopSound);
+  }
+  if(clips[id]){start(clips[id]);return;}
+  btn.classList.add('wait');
+  run('getAudio',id,function(src){if(src){clips[id]=src;start(src);}else stopSound();},stopSound);
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.spk');if(b){e.preventDefault();playClip(b);}});
+
 /* ---------- בניית המבדק ---------- */
 function setAns(f,val){S.answers[f]=val;dirty=true;lsSet();if(typeof progress==='function')progress();}
 function guard(el,field){
@@ -367,7 +411,7 @@ function guard(el,field){
   });
 }
 function blockMC(b,qid){
-  var ord=shuffled(b.opts,S.sid+b.field);
+  var ord=b.fixed?b.opts:shuffled(b.opts,S.sid+b.field);
   var h='<div class="opts" role="group">';
   ord.forEach(function(o,i){
     var sel=S.answers[b.field]===o.id;
@@ -417,7 +461,7 @@ function renderExam(){
       var reads=false;
       for(var j=ii;j<u.items.length&&u.items[j].t!=='q';j++)if(u.items[j].t==='p'||u.items[j].t==='table')reads=true;
       if(it.t==='q'){h+=rClose();}else if(reads||inRead){h+=rOpen();}
-      if(it.t==='p'){h+='<div class="passage"><p>'+it.html+'</p></div>';}
+      if(it.t==='p'){h+='<div class="passage">'+speaker(it.tts)+'<p>'+it.html+'</p></div>';}
       else if(it.t==='fig'){var fh='<figure>'+(it.svg?it.svg:(it.url?'<img src="'+esc(it.url)+'" alt="'+esc(it.alt||'')+'" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:12px">':''))+'<figcaption>'+esc(it.cap||'')+'</figcaption></figure>';if(inRead)h+=fh;else own+=fh;}
       else if(it.t==='graph'){h+='<figure>'+lineSVG(it)+'<figcaption>'+it.cap+'</figcaption></figure>'+(it.note?'<p class="note" style="text-align:center">'+it.note+'</p>':'');}
       else if(it.t==='table'){
@@ -425,7 +469,7 @@ function renderExam(){
           it.rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(i===0?' class="l"':'')+'>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</table>'+(it.note?'<p class="note">'+it.note+'</p>':'');
       }
       else if(it.t==='q'){
-        h+='<div class="q" id="'+it.id+'" data-q="'+it.id+'"><div class="qn" aria-label="שאלה '+it.n+'">'+it.n+'</div><div class="qb"><p class="qt">'+it.stem+'</p>'+own;own='';
+        h+='<div class="q" id="'+it.id+'" data-q="'+it.id+'"><div class="qn" aria-label="שאלה '+it.n+'">'+it.n+'</div><div class="qb">'+speaker(it.tts)+'<p class="qt">'+it.stem+'</p>'+own;own='';
         it.blocks.forEach(function(b){
           if(b.k==='mc')h+=blockMC(b,it.id);else if(b.k==='open')h+=blockOpen(b);else if(b.k==='cells')h+=blockCells(b);
           else if(b.k==='cloze')h+=blockCloze(b);else if(b.k==='matrix')h+=blockMatrix(b);
@@ -556,6 +600,7 @@ function doProgress(){
   var c4=$('cheerfb');if(c4){if(allDone){c4.classList.add('on');c4.textContent='יש תשובה לכל השאלות. אפשר להגיש.';}else c4.classList.remove('on');}
 }
 function showUnit(n){
+  stopSound();if(S&&!submitted){dirty=true;setTimeout(autosave,50);}
   var max=EXAM.units.length+1;n=Math.max(1,Math.min(max,n));cur=n;
   if(S){S.cur=n;lsSet();}
   for(var i=1;i<=max;i++){var el=$(i<max?'u-'+i:'u-fb');if(el)el.classList.toggle('on',i===n);}
@@ -568,7 +613,7 @@ document.addEventListener('click',function(e){
 
 /* ---------- שרת ---------- */
 function payload(){
-  return {sid:S.sid,name:S.name,cls:S.cls,version:S.version,code:S.code||'',startedAt:S.startedAt,answers:S.answers,keys:S.keys,lens:S.lens,events:S.events,fb:S.fb};
+  return {pcode:S.pcode||'',cur:S.cur||1,sid:S.sid,name:S.name,cls:S.cls,version:S.version,code:S.code||'',startedAt:S.startedAt,answers:S.answers,keys:S.keys,lens:S.lens,events:S.events,fb:S.fb};
 }
 function run(fn,arg,ok,fail){
   if(!(window.google&&google.script&&google.script.run)){fail&&fail(new Error('אין חיבור לשרת'));return;}
@@ -600,6 +645,7 @@ function startTimer(){
 }
 function begin(){
   $('hsub').textContent=(START.subtitle?START.subtitle+' · ':'')+verLabel(S.version);
+  if(S.pcode){$('mychip').style.display='';$('mychip').querySelector('b').textContent=S.pcode;}
   renderExam();buildTrack();setupRef();$('track').classList.add('on');show('s-exam');startTimer();
   showUnit(S.cur||1);
   clearInterval(saveH);saveH=setInterval(autosave,150000+Math.floor(Math.random()*60000));
@@ -689,18 +735,43 @@ $('go').addEventListener('click',function(){
   var code=$('moed').value.trim();
   if(verLocked(chosen)&&!code){$('err').textContent='נא להקליד את קוד הגישה של הנוסח.';return;}
   S={sid:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:nm,cls:cl,version:chosen,code:verLocked(chosen)?code:'',startedAt:Date.now(),answers:{},keys:{},lens:{},events:{blur:0,paste:0},fb:{}};
-  lsSet();
-  loadExam(begin);
+  enter();
+});
+/* כניסה חדשה: קודם נוצר הקוד האישי, ואז נטען המבדק */
+function enter(){
+  $('err').textContent='';$('controw').style.display='none';$('go').disabled=true;$('go').textContent='נכנסים...';
+  function back(msg){$('go').disabled=false;$('go').textContent='התחלת המבדק';$('err').textContent=msg||'';}
+  runRetry('startExam',payload(),function(r){
+    if(r&&r.exists){back('');$('controw').style.display='block';$('ccode').focus();return;}
+    if(!r||!r.ok){back((r&&r.error)||'הכניסה נכשלה. אפשר לנסות שוב.');return;}
+    S.pcode=r.pcode;lsSet();
+    loadExam(function(){
+      $('cmcode').textContent=S.pcode;$('codemodal').classList.add('on');
+      $('cmok').onclick=function(){$('codemodal').classList.remove('on');S.startedAt=Date.now();begin();};
+    });
+  },function(){back('הכניסה נכשלה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.');});
+}
+function cleanCode(s){return String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function adopt(state){S=state;S.keys=S.keys||{};S.lens=S.lens||{};S.events=S.events||{blur:0,paste:0};S.fb=S.fb||{};lsSet();loadExam(begin);}
+$('cont').addEventListener('click',function(){
+  var c=cleanCode($('ccode').value),local=lsGet();
+  if(local&&local.pcode&&local.pcode===c&&local.name===S.name){adopt(local);return;}
+  $('err').textContent='';$('cont').disabled=true;
+  runRetry('resumeExam',{name:S.name,cls:S.cls,pcode:c},function(r){
+    $('cont').disabled=false;
+    if(r&&r.ok)adopt(r.state);else $('err').textContent=(r&&r.error)||'לא הצלחנו. אפשר לנסות שוב.';
+  },function(){$('cont').disabled=false;$('err').textContent='החיבור נכשל. אפשר לנסות שוב.';});
 });
 $('resume').addEventListener('click',function(){
-  S=lsGet();if(!S)return;
-  S.keys=S.keys||{};S.lens=S.lens||{};S.events=S.events||{blur:0,paste:0};S.fb=S.fb||{};
-  loadExam(begin);
+  var local=lsGet();if(!local)return;
+  if(local.pcode&&cleanCode($('rcode').value)!==local.pcode){$('rerr').textContent='הקוד אינו מתאים למבדק ששמור במחשב הזה.';return;}
+  adopt(local);
 });
-$('fresh').addEventListener('click',function(){lsClear();$('resumebox').style.display='none';$('startform').style.display='block';});
+$('fresh').addEventListener('click',function(){$('resumebox').style.display='none';$('startform').style.display='block';});
 
 var saved=lsGet();
-if(saved&&saved.sid&&saved.name&&saved.version&&Object.keys(saved.answers||{}).length){
+if(saved&&saved.sid&&saved.name&&saved.version&&(saved.pcode||Object.keys(saved.answers||{}).length)){
+  if(!saved.pcode)$('rcoderow').style.display='none';
   $('resumebox').style.display='block';$('startform').style.display='none';
 }
 

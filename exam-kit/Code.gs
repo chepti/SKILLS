@@ -252,7 +252,7 @@ function getExam(arg) {
   if (vi && vi.code && code !== String(vi.code)) return { error: 'הקוד של "' + vi.label + '" אינו נכון. אפשר לבקש אותו מהמורה.' };
   var b = built_(v);
   if (!b.exam.units.length) return { error: 'לנוסח הזה אין שאלות בלשונית "שאלון".' };
-  return b.exam;
+  return attachAudio_(b.exam);
 }
 
 function norm_(s) {
@@ -305,20 +305,84 @@ function flags_(sub) {
   return out.join(' | ');
 }
 
-/** שמירת טיוטה (נקראת כל דקה בערך ובעת סגירת הדף). */
+// עמודות בלשונית "טיוטות"
+var D = { sid: 1, name: 2, ver: 3, time: 4, ans: 5, cls: 6, code: 7, state: 8 };
+var DRAFT_HEAD = ['מזהה', 'שם', 'נוסח', 'עודכן', 'תשובות (JSON)', 'כיתה', 'קוד אישי', 'מצב (JSON)'];
+
+function draftSheet_() {
+  var sh = ss_().getSheetByName('טיוטות');
+  if (String(sh.getRange(1, D.code).getValue()) !== DRAFT_HEAD[D.code - 1]) sh.getRange(1, 1, 1, DRAFT_HEAD.length).setValues([DRAFT_HEAD]);
+  return sh;
+}
+function draftRows_(sh) {
+  var last = sh.getLastRow();
+  return last > 1 ? sh.getRange(2, 1, last - 1, DRAFT_HEAD.length).getValues() : [];
+}
+function resultCodes_() {
+  var out = {};
+  table_('תוצאות').rows.forEach(function (r) { out[r[R.code - 1]] = true; });
+  return out;
+}
+function draftState_(sub) {
+  return JSON.stringify({ startedAt: sub.startedAt, keys: sub.keys || {}, lens: sub.lens || {}, events: sub.events || {}, fb: sub.fb || {}, cur: sub.cur || 1 }).slice(0, 49000);
+}
+
+/**
+ * כניסה למבדק: נוצר קוד אישי אחד, שמשמש להמשך מבדק שנקטע ולצפייה במשוב.
+ * אם כבר יש מבדק פתוח באותו שם וכיתה, מוחזר exists ולא נוצר חדש.
+ */
+function startExam(sub) {
+  if (!sub || !sub.sid) return { ok: false, error: 'חסרים פרטים' };
+  var name = normName_(sub.name), cls = normCls_(sub.cls), v = normVer_(sub.version), vi = versionInfo_(v);
+  if (!name) return { ok: false, error: 'חסר שם' };
+  var isTest = !!testClass_() && cls === testClass_();
+  if (vi && vi.code && String(sub.code || '').trim() !== String(vi.code) && !isTest) return { ok: false, error: 'קוד הנוסח חסר או שגוי' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sh = draftSheet_(), rows = draftRows_(sh), codes = resultCodes_();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r[D.sid - 1] === sub.sid && r[D.code - 1]) return { ok: true, pcode: String(r[D.code - 1]) };
+      codes[r[D.code - 1]] = true;
+      if (!isTest && r[D.code - 1] && r[D.name - 1] === name && r[D.cls - 1] === cls) return { ok: false, exists: true };
+    }
+    var pcode = newCode_(codes);
+    sh.appendRow([sub.sid, name, v, new Date(), '{}', cls, pcode, draftState_(sub)]);
+    return { ok: true, pcode: pcode };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** המשך מבדק שנקטע (גם ממחשב אחר): לפי שם, כיתה והקוד האישי. */
+function resumeExam(q) {
+  var name = normName_(q && q.name), cls = normCls_(q && q.cls);
+  var pcode = String((q && q.pcode) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (pcode.length < 4) return { ok: false, error: 'נא להקליד את הקוד האישי.' };
+  var rows = draftRows_(draftSheet_());
+  for (var i = rows.length - 1; i >= 0; i--) {
+    var r = rows[i];
+    if (String(r[D.code - 1]) !== pcode || r[D.name - 1] !== name || r[D.cls - 1] !== cls) continue;
+    var st = {}, ans = {};
+    try { st = JSON.parse(r[D.state - 1] || '{}'); ans = JSON.parse(r[D.ans - 1] || '{}'); } catch (e) { /* טיוטה חלקית */ }
+    var vi = versionInfo_(r[D.ver - 1]);
+    return { ok: true, state: { sid: r[D.sid - 1], name: name, cls: cls, version: r[D.ver - 1], code: (vi && vi.code) || '', pcode: pcode, answers: ans, startedAt: st.startedAt || Date.now(), keys: st.keys || {}, lens: st.lens || {}, events: st.events || {}, fb: st.fb || {}, cur: st.cur || 1 } };
+  }
+  return { ok: false, error: 'הקוד לא מתאים לשם ולכיתה. כדאי לבדוק את ההקלדה, או לבקש את הקוד מהמורה.' };
+}
+
+/** שמירת טיוטה (כל חצי דקה בערך, במעבר בין יחידות ובסגירת הדף). */
 function saveDraft(sub) {
   if (!sub || !sub.sid) return { ok: false };
   var lock = LockService.getScriptLock();
-  // טיוטה היא גיבוי בלבד (הדפדפן שומר עותק). כשהשרת עמוס מוותרים, כדי לא לעכב הגשות
+  // טיוטה היא גיבוי (הדפדפן שומר עותק). כשהשרת עמוס מוותרים, כדי לא לעכב הגשות
   if (!lock.tryLock(3000)) return { ok: false, busy: true };
   try {
-    var sh = ss_().getSheetByName('טיוטות');
-    var last = sh.getLastRow();
-    var ids = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues() : [];
-    var row = -1;
-    for (var i = 0; i < ids.length; i++) if (ids[i][0] === sub.sid) { row = i + 2; break; }
-    var vals = [sub.sid, String(sub.name || ''), sub.version || '', new Date(), JSON.stringify(sub.answers || {}).slice(0, 49000)];
-    if (row > 0) sh.getRange(row, 1, 1, 5).setValues([vals]);
+    var sh = draftSheet_(), rows = draftRows_(sh), row = -1, pcode = '';
+    for (var i = 0; i < rows.length; i++) if (rows[i][D.sid - 1] === sub.sid) { row = i + 2; pcode = rows[i][D.code - 1]; break; }
+    var vals = [sub.sid, normName_(sub.name), sub.version || '', new Date(), JSON.stringify(sub.answers || {}).slice(0, 49000), normCls_(sub.cls), pcode || sub.pcode || '', draftState_(sub)];
+    if (row > 0) sh.getRange(row, 1, 1, vals.length).setValues([vals]);
     else sh.appendRow(vals);
     return { ok: true };
   } finally {
@@ -359,7 +423,9 @@ function submitExam(sub) {
     var minutes = sub.startedAt ? Math.round((Date.now() - Number(sub.startedAt)) / 6000) / 10 : '';
     var evs = sub.events || {};
     var fb = sub.fb || {};
-    var code = newCode_(existing);
+    var code = '';
+    draftRows_(draftSheet_()).forEach(function (d) { if (d[D.sid - 1] === sub.sid) code = String(d[D.code - 1] || ''); });
+    if (!code || existing[code]) code = newCode_(existing);
     res.appendRow([
       sub.sid, new Date(), String(sub.name).slice(0, 80), String(sub.cls || '').slice(0, 30), v, minutes,
       sc.auto, '', '', total, flags_(sub), evs.blur || 0, evs.paste || 0,
@@ -437,8 +503,34 @@ function getFeedback(code) {
   return {
     ok: true, name: row[R.name - 1], version: v, total: Number(row[R.total - 1]) || 0, max: row[R.max - 1],
     general: row[R.gen - 1] || '', items: items, feedbackEmail: getSetting_('אימייל למשוב'), title: getSetting_('שם המבדק'),
+    summary: summary_(items, built_(v).qmeta || {}, built_(v).exam), emphasis: getSetting_('דגש במשוב המסכם') || 'בעיקר חוזקות',
+    date: Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'dd.MM.yyyy'),
     exam: built_(v).exam, versionLabel: (versionInfo_(v) || {}).label || ''
   };
+}
+
+/** אחוזי הצלחה לפי יכולת ולפי יחידה (רק על מה שכבר נבדק), ותכונות עבודה לציון לחיוב. */
+function summary_(items, qmeta, exam) {
+  var ab = {}, un = {}, unitName = {}, parts = 0, answered = 0, detailed = 0, opens = 0;
+  exam.units.forEach(function (u) { u.items.forEach(function (it) { if (it.t === 'q') unitName['q' + it.n] = u.title; }); });
+  function add(map, name, got, max) { if (!name) return; var x = map[name] || (map[name] = { name: name, got: 0, max: 0 }); x.got += got; x.max += max; }
+  items.forEach(function (q) {
+    q.parts.forEach(function (p) {
+      parts++;
+      var raw = String(p.raw || '').trim();
+      if (raw) answered++;
+      if (p.kind === 'open') { opens++; if (raw.length >= 60) detailed++; }
+      if (p.score == null) return;
+      add(ab, (qmeta['q' + q.n] || {}).ab, p.score, p.max);
+      add(un, unitName['q' + q.n], p.score, p.max);
+    });
+  });
+  function list(map) { return Object.keys(map).map(function (k) { var x = map[k]; return { name: x.name, pct: x.max ? Math.round(x.got / x.max * 100) : 0 }; }).sort(function (a, b) { return b.pct - a.pct; }); }
+  var traits = [];
+  if (parts && answered === parts) traits.push('התמדה: ניסיון לענות על כל השאלות');
+  else if (parts && answered >= parts * 0.9) traits.push('התמדה: מענה על כמעט כל השאלות');
+  if (opens && detailed >= opens / 2) traits.push('כתיבה מפורטת ומנומקת');
+  return { abilities: list(ab), units: list(un), traits: traits };
 }
 
 // ---------------------------------------------------------------- מורה
